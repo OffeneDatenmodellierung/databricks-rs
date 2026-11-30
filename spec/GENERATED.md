@@ -2,9 +2,9 @@
 
 Produced by `cargo xtask codegen` from `spec/ir.json`. DO NOT EDIT.
 
-Source: databricks-sdk-go v0.202.0 (OpenAPI `874d8f1733df5029f169c35ed088d2f081eb6687`).
+Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac59fbb`).
 
-- 45 packages, 200 services, 1427 operations (1427 generated), 4052 types.
+- 46 packages, 201 services, 1446 operations (1446 generated), 4106 types.
 
 ## Not generated (binary or streaming payloads)
 
@@ -44,6 +44,8 @@ Source: databricks-sdk-go v0.202.0 (OpenAPI `874d8f1733df5029f169c35ed088d2f081e
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSession)
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSessionStore)
 - workspace: GET /api/environments/v1/{name} (Environments.GetOperation)
+- workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetFile)
+- workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetOperation)
 - workspace: GET /api/2.0/lakewatch/{name} (Lakewatch.GetCommonConfig)
 - workspace: GET /api/2.0/lakewatch/{name} (Lakewatch.GetDatasource)
 - workspace: GET /api/2.0/lakewatch/{name} (Lakewatch.GetDatasourceConfig)

@@ -341,6 +341,7 @@ dependencies = [
  "community-databricks-sdk-environments",
  "community-databricks-sdk-files",
  "community-databricks-sdk-genieagents",
+ "community-databricks-sdk-geniemigrate",
  "community-databricks-sdk-iam",
  "community-databricks-sdk-iamv2",
  "community-databricks-sdk-jobs",
@@ -554,6 +555,15 @@ dependencies = [
 
 [[package]]
 name = "community-databricks-sdk-genieagents"
+version = "0.1.0"
+dependencies = [
+ "community-databricks-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "community-databricks-sdk-geniemigrate"
 version = "0.1.0"
 dependencies = [
  "community-databricks-core",
