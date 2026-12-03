@@ -38,6 +38,7 @@ community-databricks-sdk-domains = { path = "crates/community-databricks-sdk-dom
 community-databricks-sdk-environments = { path = "crates/community-databricks-sdk-environments", version = "0.1.4" }
 community-databricks-sdk-files = { path = "crates/community-databricks-sdk-files", version = "0.1.4" }
 community-databricks-sdk-genieagents = { path = "crates/community-databricks-sdk-genieagents", version = "0.1.0" }
+community-databricks-sdk-geniemigrate = { path = "crates/community-databricks-sdk-geniemigrate", version = "0.1.0" }
 community-databricks-sdk-iam = { path = "crates/community-databricks-sdk-iam", version = "0.1.4" }
 community-databricks-sdk-iamv2 = { path = "crates/community-databricks-sdk-iamv2", version = "0.2.0" }
 community-databricks-sdk-jobs = { path = "crates/community-databricks-sdk-jobs", version = "0.3.0" }
