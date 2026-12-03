@@ -15,6 +15,11 @@ To bring a too-new locked crate back into policy:
 
     cargo update -p <name>@<new> --precise <version printed by `latest`>
 
+A version older than 48h always beats a newer one: if a release is yanked, fall
+back to the newest non-yanked release outside the window. Crates in
+YANK_EXCEPTIONS (which yank every old release) may use the newest in-window
+release, but only when the newest release outside the window is yanked.
+
 When a group of crates pins each other exactly (wasm-bindgen / js-sys /
 web-sys), downgrade them together by temporarily adding `=` requirements
 under a `[target.'cfg(target_arch = "wasm32")'.dev-dependencies]` table,
@@ -31,6 +36,8 @@ import urllib.request
 
 UA = "databricks-rs dep-age-check (github.com/OffeneDatenmodellierung/databricks-rs)"
 WINDOW = datetime.timedelta(hours=48)
+# Crates whose maintainers yank all previous releases; without this we could be left unbuildable.
+YANK_EXCEPTIONS = {"pin-project-lite"}
 
 
 def _get(url: str) -> dict:
@@ -46,6 +53,24 @@ def _key(num: str):
     return tuple(int(x) for x in re.split(r"[.+-]", num)[:3])
 
 
+def _releases(name: str) -> list[dict]:
+    versions = _get(f"https://crates.io/api/v1/crates/{name}/versions?per_page=100")["versions"]
+    return sorted(
+        (v for v in versions if "-" not in v["num"]),
+        key=lambda v: _key(v["num"]),
+        reverse=True,
+    )
+
+
+def _pick(releases: list[dict], cutoff, name: str):
+    """Newest non-yanked release outside the window. YANK_EXCEPTIONS may instead take the
+    newest non-yanked in-window release when the newest release outside the window is yanked."""
+    old = [v for v in releases if _ts(v["created_at"]) < cutoff]
+    if name in YANK_EXCEPTIONS and old and old[0]["yanked"]:
+        return next((v for v in releases if not v["yanked"]), None)
+    return next((v for v in old if not v["yanked"]), None)
+
+
 def check(lock_path: str) -> int:
     cutoff = datetime.datetime.now(datetime.timezone.utc) - WINDOW
     lock = tomllib.load(open(lock_path, "rb"))
@@ -53,7 +78,11 @@ def check(lock_path: str) -> int:
     too_new = []
     for p in pkgs:
         v = _get(f"https://crates.io/api/v1/crates/{p['name']}/{p['version']}")["version"]
-        if _ts(v["created_at"]) > cutoff:
+        if _ts(v["created_at"]) > cutoff and not (
+            p["name"] in YANK_EXCEPTIONS
+            and (ok := _pick(_releases(p["name"]), cutoff, p["name"]))
+            and ok["num"] == p["version"]
+        ):
             too_new.append((p["name"], p["version"], v["created_at"][:16]))
         time.sleep(0.1)  # crates.io asks for <= 1 req/s sustained; bursts are fine
     print(f"checked {len(pkgs)} crates.io packages against a {WINDOW} window")
@@ -65,13 +94,9 @@ def check(lock_path: str) -> int:
 def latest(names: list[str]) -> int:
     cutoff = datetime.datetime.now(datetime.timezone.utc) - WINDOW
     for name in names:
-        versions = _get(f"https://crates.io/api/v1/crates/{name}/versions?per_page=100")["versions"]
-        stable = sorted(
-            (v for v in versions if not v["yanked"] and "-" not in v["num"]),
-            key=lambda v: _key(v["num"]),
-            reverse=True,
-        )
-        ok = next((v for v in stable if _ts(v["created_at"]) < cutoff), None)
+        releases = _releases(name)
+        stable = [v for v in releases if not v["yanked"]]
+        ok = _pick(releases, cutoff, name)
         newest = stable[0]["num"] if stable else "?"
         note = "" if ok and ok["num"] == newest else f"  (newest {newest} is inside the window)"
         print(f"{name:24} {ok['num'] if ok else '-':10} {ok['created_at'][:10] if ok else ''}{note}")
