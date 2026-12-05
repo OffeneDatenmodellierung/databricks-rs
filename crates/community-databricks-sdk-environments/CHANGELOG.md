@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5](https://github.com/OffeneDatenmodellierung/databricks-rs/compare/community-databricks-sdk-environments-v0.1.4...community-databricks-sdk-environments-v0.1.5) - 2026-12-05
+
+### Other
+
+- databricks-sdk-go v0.204.0 (OpenAPI 53e4c6273d2874b13429a178dbbc57b5aac59fbb) ([#54](https://github.com/OffeneDatenmodellierung/databricks-rs/pull/54))
+
 ## [0.1.4](https://github.com/OffeneDatenmodellierung/databricks-rs/compare/community-databricks-sdk-environments-v0.1.3...community-databricks-sdk-environments-v0.1.4) - 2026-11-26
 
 ### Other
