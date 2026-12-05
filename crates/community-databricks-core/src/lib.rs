@@ -29,6 +29,7 @@ pub mod serde_num;
 pub mod text;
 pub mod useragent;
 pub mod wait;
+pub mod zerobus;
 
 #[doc(hidden)]
 pub mod open_enum;

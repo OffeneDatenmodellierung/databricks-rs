@@ -382,6 +382,54 @@ impl ApiClient {
         tokens.token().await
     }
 
+    /// A token for writing to `table` through Zerobus: the service
+    /// principal's client-credentials grant scoped to the workspace's
+    /// Zerobus resource and that one table ([`crate::zerobus`]). Cached per
+    /// table and refreshed ahead of expiry, shared by clones.
+    ///
+    /// Fails with [`Error::Auth`] unless the client has OAuth M2M
+    /// credentials (`client_id` and `client_secret`), and with
+    /// [`Error::Config`] for a table that is not `catalog.schema.table`.
+    pub async fn zerobus_table_token(&self, table: &crate::zerobus::ZerobusTable) -> Result<Token> {
+        let cfg = &self.inner.cfg;
+        let (Some(client_id), Some(client_secret)) = (
+            cfg.client_id.as_deref().filter(|s| !s.is_empty()),
+            cfg.client_secret.clone(),
+        ) else {
+            return Err(Error::Auth {
+                auth_type: "oauth-m2m".into(),
+                message:
+                    "Zerobus table tokens need OAuth M2M credentials (client_id and client_secret)"
+                        .into(),
+            });
+        };
+        let form = crate::zerobus::TableToken::form(table)?;
+        let tokens = self.inner.data_plane.zerobus_tokens(table, || {
+            let token_url = self.inner.base.join("/oidc/v1/token").map_or_else(
+                |_| format!("{}oidc/v1/token", self.inner.base),
+                String::from,
+            );
+            CachedTokenSource::new(
+                crate::zerobus::TableToken {
+                    http: self.inner.http.clone(),
+                    token_url,
+                    client_id: client_id.to_owned(),
+                    client_secret,
+                    form,
+                },
+                true,
+            )
+        });
+        tokens.token().await
+    }
+
+    /// Forget the cached Zerobus token for `table`, for when the server has
+    /// rejected it: the next [`zerobus_table_token`](Self::zerobus_table_token)
+    /// mints a new one.
+    pub fn invalidate_zerobus_table_token(&self, table: &crate::zerobus::ZerobusTable) {
+        self.inner.data_plane.forget_zerobus(table);
+    }
+
     /// Send `call` to `target.endpoint_url` (its `path` is ignored) with a
     /// data-plane token from [`data_plane_token`](Self::data_plane_token),
     /// retrying as usual, and decode the JSON response with its headers.
