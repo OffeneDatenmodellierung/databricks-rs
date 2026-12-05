@@ -33,6 +33,7 @@ jobs:
   # first, which waits out the rate limit, and until then this job skips.
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,9 +52,22 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.bootstrapped.outputs.ok == 'true'
+        id: release
+        # A failure here is retried below (crates.io's rate limits stop a
+        # release that republishes many crates part-way).
+        continue-on-error: true
         uses: release-plz/action@v0.5
         with:
           command: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      # The action left release-plz installed and git configured. Run it again,
+      # waiting out each "try again after" crates.io names; versions already
+      # published are skipped, so it carries on where it stopped.
+      - if: steps.release.outcome == 'failure'
+        name: Finish the release, waiting out crates.io rate limits
+        run: python3 scripts/release_retrying.py --max-minutes 300 -- release-plz release --git-token "$GITHUB_TOKEN" --forge github
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
