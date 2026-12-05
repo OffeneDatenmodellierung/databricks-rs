@@ -71,6 +71,8 @@ impl fmt::Debug for DataPlaneTarget {
 pub(crate) struct DataPlane {
     targets: Mutex<HashMap<String, DataPlaneTarget>>,
     tokens: Mutex<HashMap<DataPlaneTarget, CachedTokenSource>>,
+    /// Zerobus table tokens, per table ([`crate::zerobus`]).
+    zerobus: Mutex<HashMap<crate::zerobus::ZerobusTable, CachedTokenSource>>,
 }
 
 impl DataPlane {
@@ -91,6 +93,28 @@ impl DataPlane {
             .entry(key.to_owned())
             .or_insert(target)
             .clone()
+    }
+
+    /// The Zerobus token cache for `table`, creating it with `make` on first use.
+    pub(crate) fn zerobus_tokens(
+        &self,
+        table: &crate::zerobus::ZerobusTable,
+        make: impl FnOnce() -> CachedTokenSource,
+    ) -> CachedTokenSource {
+        self.zerobus
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(table.clone())
+            .or_insert_with(make)
+            .clone()
+    }
+
+    /// Drop `table`'s Zerobus token cache, so the next call mints afresh.
+    pub(crate) fn forget_zerobus(&self, table: &crate::zerobus::ZerobusTable) {
+        self.zerobus
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(table);
     }
 
     /// The token cache for `target`, creating it with `make` on first use.
