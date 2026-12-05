@@ -14,6 +14,8 @@ versions of existing crates are release-plz's job, so they are left alone.
     publish_new_crates.py                 publish what is missing
     publish_new_crates.py --dry-run       show the plan
     publish_new_crates.py --check         exit 1 if any crate has never been published
+    publish_new_crates.py --check --allow N
+                                          exit 1 only if more than N have never been
     publish_new_crates.py --max-minutes N stop cleanly after N minutes
 
 With --max-minutes the script stops before starting a wait that would run
@@ -129,6 +131,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--allow", type=int, default=0, help="with --check: new crates release-plz may publish itself")
     ap.add_argument("--max-minutes", type=float, default=None)
     args = ap.parse_args(argv)
 
@@ -136,12 +139,15 @@ def main(argv: list[str]) -> int:
     packages = [p for p in publish_order(workspace_packages()) if publishable(p)]
     if args.check:
         # The release job's guard: new *versions* are release-plz's job, so
-        # only a crate that was never published at all blocks it.
+        # only a crate that was never published at all blocks it. A few new
+        # crates fit in crates.io's new-crate burst, so release-plz publishes
+        # them itself, in dependency order with the new versions they need
+        # (a new crate needing an unreleased core would otherwise deadlock).
         new = [p["name"] for p in packages if not on_crates_io(p["name"])]
         for name in new:
             print(f"  new      {name}")
-        print(f"{len(new)} of {len(packages)} crates never published")
-        return 1 if new else 0
+        print(f"{len(new)} of {len(packages)} crates never published (release-plz may publish {args.allow})")
+        return 1 if len(new) > args.allow else 0
     # Only crates that were never published. New versions of existing crates
     # are left to release-plz, which tags (and for core/sdk, releases) what it
     # publishes; publishing them here would leave them untagged.
