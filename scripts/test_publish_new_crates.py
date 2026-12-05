@@ -75,7 +75,7 @@ class Check(unittest.TestCase):
     """--check gates the release job: an unreleased version of a published
     crate must pass (release-plz publishes it); a never-published crate fails."""
 
-    def run_check(self, published):
+    def run_check(self, published, allow=None):
         calls = []
 
         def on_crates_io(name, version=None):
@@ -86,7 +86,8 @@ class Check(unittest.TestCase):
         pnc.workspace_packages = lambda: [pkg("a"), pkg("b")]
         pnc.on_crates_io = on_crates_io
         try:
-            return pnc.main(["--check"]), calls
+            extra = ["--allow", str(allow)] if allow is not None else []
+            return pnc.main(["--check", *extra]), calls
         finally:
             pnc.workspace_packages, pnc.on_crates_io = old
 
@@ -98,6 +99,10 @@ class Check(unittest.TestCase):
     def test_a_never_published_crate_fails(self):
         code, _ = self.run_check({"a"})
         self.assertEqual(code, 1)
+
+    def test_new_crates_within_the_allowance_pass(self):
+        self.assertEqual(self.run_check({"a"}, allow=1)[0], 0)
+        self.assertEqual(self.run_check(set(), allow=1)[0], 1)
 
 
 if __name__ == "__main__":

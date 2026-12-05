@@ -186,16 +186,16 @@ Each crate has its own version and is released on its own:
 
 `release-plz` opens a release PR after each merge to `main`. It bumps the changed crates and updates the matching entries in the root `[workspace.dependencies]`, which is how the crates depend on each other. It also writes each crate's changelog and tags it `<crate>-v<version>`. `cargo xtask codegen` keeps whatever version a crate already has, so regenerating never undoes a release.
 
-crates.io rate-limits the creation of new crates. The first publication of each crate (the initial release, or a new service package from an upstream update) therefore goes through the **Publish new crates** workflow. It runs `scripts/publish_new_crates.py`, which:
+crates.io rate-limits the creation of new crates. The release job publishes up to 3 new crates itself (inside crates.io's burst), in dependency order with any new versions they need. Larger batches (the initial release, or an upstream update adding many service packages) go through the **Publish new crates** workflow. It runs `scripts/publish_new_crates.py`, which:
 - publishes in dependency order;
 - skips versions already on crates.io;
 - when crates.io answers "try again after …", sleeps until that time;
 - re-dispatches itself before the six-hour job limit.
 
-The release-plz publish step is skipped, with a warning, until every crate exists.
+The release-plz publish step is skipped, with a warning, while more than 3 crates are new.
 
 ```sh
-python3 scripts/publish_new_crates.py --check     # which crates are not on crates.io yet
+python3 scripts/publish_new_crates.py --check     # which crates are not on crates.io yet (--allow N: pass with up to N)
 python3 scripts/publish_new_crates.py --dry-run   # the publish order
 ```
 
