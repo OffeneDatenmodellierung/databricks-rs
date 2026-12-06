@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5](https://github.com/OffeneDatenmodellierung/databricks-rs/compare/community-databricks-sdk-compute-v0.2.4...community-databricks-sdk-compute-v0.2.5) - 2026-12-06
+
+### Fixed
+
+- *(ci)* release job waits out crates.io rate limits ([#58](https://github.com/OffeneDatenmodellierung/databricks-rs/pull/58))
+
 ## [0.2.4](https://github.com/OffeneDatenmodellierung/databricks-rs/compare/community-databricks-sdk-compute-v0.2.3...community-databricks-sdk-compute-v0.2.4) - 2026-12-05
 
 ### Other
