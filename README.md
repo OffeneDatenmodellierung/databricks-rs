@@ -192,7 +192,7 @@ crates.io rate-limits the creation of new crates. The release job publishes up t
 - when crates.io answers "try again after …", sleeps until that time;
 - re-dispatches itself before the six-hour job limit.
 
-The release-plz publish step is skipped, with a warning, while more than 3 crates are new.
+The release-plz publish step is skipped, with a warning, while more than 3 crates are new. A release that republishes many crates can hit crates.io's limit on updates to existing crates; the release job then runs release-plz again after each "try again after" time (`scripts/release_retrying.py`), carrying on where it stopped.
 
 ```sh
 python3 scripts/publish_new_crates.py --check     # which crates are not on crates.io yet (--allow N: pass with up to N)
