@@ -2,9 +2,9 @@
 
 Produced by `cargo xtask codegen` from `spec/ir.json`. DO NOT EDIT.
 
-Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac59fbb`).
+Source: databricks-sdk-go v0.210.0 (OpenAPI `de912d5b3219878e892ec8922515e9495fa62c6c`).
 
-- 46 packages, 201 services, 1446 operations (1446 generated), 4106 types.
+- 47 packages, 202 services, 1456 operations (1456 generated), 4166 types.
 
 ## Not generated (binary or streaming payloads)
 
@@ -21,9 +21,12 @@ Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetExternalUser)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetGroup)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetIdentityVisibilityFilter)
+- account: GET /api/2.0/identity/{name} (AccountIamV2.GetMe)
+- account: GET /api/2.0/identity/{name} (AccountIamV2.GetMeTransitiveParentGroup)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetServicePrincipal)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetUser)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetWorkspaceAssignment)
+- account: GET /api/2.0/identity/{parent}/transitive-parent-groups (AccountIamV2.ListTransitiveParentGroups)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateServicePrincipal)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateUser)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateWorkspaceAssignment)
@@ -44,6 +47,7 @@ Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSession)
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSessionStore)
 - workspace: GET /api/environments/v1/{name} (Environments.GetOperation)
+- workspace: GET /api/2.0/mlflow/{name} (Experiments.GetIssueDetectionRun)
 - workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetFile)
 - workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetOperation)
 - workspace: GET /api/2.0/lakewatch/{name} (Lakewatch.GetCommonConfig)
