@@ -104,6 +104,25 @@ Auth types implemented, in the order the default chain tries them:
 | `google-credentials` | A Google credentials file (`google_credentials`, path or inline JSON): service account, impersonated service account, or external account (workload identity federation from a file, URL, executable or AWS) |
 | `google-id` | Impersonate `google_service_account` with Application Default Credentials |
 
+Signing a person in through their browser (`external-browser`: the OAuth
+authorization-code grant with PKCE) is separate from the chain, because it
+needs someone at the keyboard:
+
+```rust
+use community_databricks_core::auth::{BrowserLogin, DefaultCredentials, DEFAULT_REDIRECT_URI};
+
+let login = BrowserLogin::start(&cfg, &http).await?;
+println!("Open {}", login.authorize_url());
+let listener = tokio::net::TcpListener::bind("127.0.0.1:8020").await?;
+let code = login.wait_for_redirect(&listener).await?;
+let credentials = login.finish(&code).await?;
+let api = ApiClient::from_resolved(cfg, DefaultCredentials::new(vec![Box::new(credentials)]))?;
+```
+
+It uses the public `databricks-cli` client and its redirect
+(`DEFAULT_REDIRECT_URI`) unless `client_id` is set. Tokens stay in memory
+and are refreshed; nothing is written to the CLI's token cache.
+
 Azure tokens come from Microsoft's `azure_identity` crate and Google tokens from Google's `google-cloud-auth` crate; this crate adds only the Databricks parts (token resources and audiences, the `X-Databricks-*` headers, tenant discovery and resolving the host from `azure_workspace_resource_id`). `azure_identity` 1.0 does not yet support managed identity on Azure Arc, Azure ML, Cloud Shell or Service Fabric; it reports those clearly as unsupported.
 
 For the OIDC types, `client_id` selects workload identity federation for that service principal; without it the exchange is account-wide token federation. Setting `group_id` makes the Databricks OAuth types (`oauth-m2m`, the OIDC types, `oauth-m2m-gcp`) assume that group's role; the others refuse to authenticate rather than give normal access. OAuth tokens are cached and refreshed in the background once they enter their refresh window, `min(TTL/2, 20 min)` before expiry, as in Go.
