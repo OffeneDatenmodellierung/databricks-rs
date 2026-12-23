@@ -369,6 +369,8 @@ dependencies = [
  "community-databricks-sdk-tags",
  "community-databricks-sdk-vectorsearch",
  "community-databricks-sdk-workspace",
+ "community-databricks-sdk-workspacefilesv2",
+ "community-databricks-sdk-zeroops",
  "futures-util",
  "pretty_assertions",
  "serde",
@@ -796,6 +798,24 @@ dependencies = [
 [[package]]
 name = "community-databricks-sdk-workspace"
 version = "0.1.4"
+dependencies = [
+ "community-databricks-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "community-databricks-sdk-workspacefilesv2"
+version = "0.1.0"
+dependencies = [
+ "community-databricks-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "community-databricks-sdk-zeroops"
+version = "0.1.0"
 dependencies = [
  "community-databricks-core",
  "serde",

@@ -64,6 +64,8 @@ community-databricks-sdk-supervisoragents = { path = "crates/community-databrick
 community-databricks-sdk-tags = { path = "crates/community-databricks-sdk-tags", version = "0.1.4" }
 community-databricks-sdk-vectorsearch = { path = "crates/community-databricks-sdk-vectorsearch", version = "0.1.4" }
 community-databricks-sdk-workspace = { path = "crates/community-databricks-sdk-workspace", version = "0.1.4" }
+community-databricks-sdk-workspacefilesv2 = { path = "crates/community-databricks-sdk-workspacefilesv2", version = "0.1.0" }
+community-databricks-sdk-zeroops = { path = "crates/community-databricks-sdk-zeroops", version = "0.1.0" }
 # END GENERATED WORKSPACE CRATES
 async-trait = "0.1.92"
 # Same features rustls enables, so aws-lc builds once (tests only).
