@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (interactive sign-in)
+- `auth::BrowserLogin` and `auth::BrowserCredentials`: sign in through the
+  user's browser with the OAuth authorization-code grant and PKCE
+  (`external-browser`), as `databricks auth login` does. Tokens are kept in
+  memory and refreshed with the refresh token. Not part of
+  `DefaultCredentials`, because it needs a person. Tested against a mock
+  workspace only.
+
 ### Added (milestone 4: Go helpers)
 - Generated name lookups (#17): 38 `…_to_id_map` and 35 list-based
   `get_by_…` methods, from Go's generated helpers (`core::lookup`).

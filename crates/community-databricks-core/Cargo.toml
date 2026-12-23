@@ -18,6 +18,7 @@ azure_identity.workspace = true
 bytes.workspace = true
 google-cloud-auth.workspace = true
 fastrand.workspace = true
+getrandom.workspace = true
 futures-core.workspace = true
 futures-util.workspace = true
 httpdate.workspace = true
@@ -27,9 +28,10 @@ rust-ini.workspace = true
 secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 base64.workspace = true
-tokio = { workspace = true, features = ["fs", "process"] }
+tokio = { workspace = true, features = ["fs", "io-util", "net", "process"] }
 tracing.workspace = true
 url.workspace = true
 
