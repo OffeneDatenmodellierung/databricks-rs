@@ -552,3 +552,166 @@ mod cli {
         assert!(e.to_string().contains("cannot parse token expiry"), "{e}");
     }
 }
+
+// ---------------------------------------------------------------- browser
+
+/// Discovery with an authorization endpoint, as a workspace serves it.
+async fn mount_browser_discovery(server: &MockServer) {
+    Mock::given(method("GET"))
+        .and(path("/oidc/.well-known/oauth-authorization-server"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "authorization_endpoint": format!("{}/oidc/v1/authorize", server.uri()),
+            "token_endpoint": format!("{}/oidc/v1/token", server.uri()),
+        })))
+        .mount(server)
+        .await;
+}
+
+#[tokio::test]
+async fn external_browser_signs_in_with_pkce_and_refreshes() {
+    use base64::Engine as _;
+    use community_databricks_core::auth::{BrowserLogin, CredentialsProvider};
+
+    let server = MockServer::start().await;
+    mount_browser_discovery(&server).await;
+    // The code exchange: short-lived, so the next use has to refresh.
+    Mock::given(method("POST"))
+        .and(path("/oidc/v1/token"))
+        .and(body_string_contains("grant_type=authorization_code"))
+        .and(body_string_contains("code=the-code"))
+        .and(body_string_contains("client_id=databricks-cli"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "access_token": "u2m-1", "refresh_token": "r1", "token_type": "Bearer", "expires_in": 1,
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/oidc/v1/token"))
+        .and(body_string_contains("grant_type=refresh_token"))
+        .and(body_string_contains("refresh_token=r1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "access_token": "u2m-2", "refresh_token": "r2", "token_type": "Bearer", "expires_in": 3600,
+        })))
+        .mount(&server)
+        .await;
+    mount_api(&server, "u2m-2").await;
+
+    let c = cfg(&server).resolve_with(env(&[]), None).await.unwrap();
+    let http = reqwest::Client::new();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let redirect = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let login = BrowserLogin::start_with_redirect(&c, &http, &redirect)
+        .await
+        .unwrap();
+
+    let url = reqwest::Url::parse(login.authorize_url()).unwrap();
+    assert!(
+        url.as_str()
+            .starts_with(&format!("{}/oidc/v1/authorize?", server.uri()))
+    );
+    let q: HashMap<String, String> = url.query_pairs().into_owned().collect();
+    assert_eq!(q["response_type"], "code");
+    assert_eq!(q["client_id"], "databricks-cli");
+    assert_eq!(q["redirect_uri"], redirect);
+    assert_eq!(q["scope"], "all-apis offline_access");
+    assert_eq!(q["code_challenge_method"], "S256");
+    assert_eq!(q["state"], login.state());
+
+    // The browser: first someone else's link, then the real redirect.
+    let browser = async {
+        let forged = http
+            .get(format!("{redirect}/?code=stolen&state=guess"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(forged.status(), 400);
+        let back = http
+            .get(&redirect)
+            .query(&[("code", "the-code"), ("state", login.state())])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(back.status(), 200);
+        let page = back.text().await.unwrap();
+        assert!(
+            page.starts_with("Signed in.") && !page.contains("the-code"),
+            "{page}"
+        );
+    };
+    let (code, ()) = tokio::join!(login.wait_for_redirect(&listener), browser);
+    let creds = login.finish(&code.unwrap()).await.unwrap();
+
+    // PKCE: the verifier sent to the token endpoint hashes to the challenge the browser carried.
+    let exchange = &server.received_requests().await.unwrap();
+    let form: HashMap<String, String> = exchange
+        .iter()
+        .find(|r| r.url.path() == "/oidc/v1/token")
+        .map(|r| url::form_urlencoded::parse(&r.body).into_owned().collect())
+        .unwrap();
+    let digest =
+        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, form["code_verifier"].as_bytes());
+    assert_eq!(
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(digest.as_ref()),
+        q["code_challenge"]
+    );
+    assert_eq!(form["redirect_uri"], redirect);
+    assert!(!form.contains_key("client_secret"));
+
+    let first = creds.headers().await.unwrap();
+    assert_eq!(first[0].1.to_str().unwrap(), "Bearer u2m-1");
+    assert!(creds.oauth_token_source().is_some());
+
+    // Once that token has run out, the refresh token mints the next one.
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    let api = ApiClient::from_resolved(c, DefaultCredentials::new(vec![Box::new(creds)])).unwrap();
+    call(&api).await;
+    assert_eq!(api.auth_type(), Some("external-browser"));
+}
+
+#[tokio::test]
+async fn external_browser_reports_a_refused_sign_in_and_odd_endpoints() {
+    use community_databricks_core::auth::BrowserLogin;
+
+    let server = MockServer::start().await;
+    mount_browser_discovery(&server).await;
+    let c = cfg(&server).resolve_with(env(&[]), None).await.unwrap();
+    let http = reqwest::Client::new();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let redirect = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    let login = BrowserLogin::start_with_redirect(&c, &http, &redirect)
+        .await
+        .unwrap();
+    let browser = async {
+        let back = http
+            .get(&redirect)
+            .query(&[("error", "access_denied"), ("state", login.state())])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(back.status(), 400);
+    };
+    let (code, ()) = tokio::join!(login.wait_for_redirect(&listener), browser);
+    let err = code.unwrap_err().to_string();
+    assert!(
+        err.contains("external-browser") && err.contains("access_denied"),
+        "{err}"
+    );
+
+    // A host that advertises no authorization endpoint, or one that is not a web address.
+    for endpoint in [
+        json!({}),
+        json!({"authorization_endpoint": "javascript:alert(1)"}),
+    ] {
+        let odd = MockServer::start().await;
+        let mut body = endpoint;
+        body["token_endpoint"] = json!(format!("{}/oidc/v1/token", odd.uri()));
+        Mock::given(method("GET"))
+            .and(path("/oidc/.well-known/oauth-authorization-server"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&odd)
+            .await;
+        let c = cfg(&odd).resolve_with(env(&[]), None).await.unwrap();
+        assert!(BrowserLogin::start(&c, &http).await.is_err());
+    }
+}

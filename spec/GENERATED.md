@@ -2,9 +2,9 @@
 
 Produced by `cargo xtask codegen` from `spec/ir.json`. DO NOT EDIT.
 
-Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac59fbb`).
+Source: databricks-sdk-go v0.213.0 (OpenAPI `9011dc8031516a14e512e0eeae1085beb2781093`).
 
-- 46 packages, 201 services, 1446 operations (1446 generated), 4106 types.
+- 48 packages, 203 services, 1481 operations (1481 generated), 4284 types.
 
 ## Not generated (binary or streaming payloads)
 
@@ -21,9 +21,12 @@ Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetExternalUser)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetGroup)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetIdentityVisibilityFilter)
+- account: GET /api/2.0/identity/{name} (AccountIamV2.GetMe)
+- account: GET /api/2.0/identity/{name} (AccountIamV2.GetMeTransitiveParentGroup)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetServicePrincipal)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetUser)
 - account: GET /api/2.0/identity/{name} (AccountIamV2.GetWorkspaceAssignment)
+- account: GET /api/2.0/identity/{parent}/transitive-parent-groups (AccountIamV2.ListTransitiveParentGroups)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateServicePrincipal)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateUser)
 - account: PATCH /api/2.0/identity/{name} (AccountIamV2.UpdateWorkspaceAssignment)
@@ -44,6 +47,7 @@ Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSession)
 - workspace: PATCH /api/2.0/agents/{name} (AgentKit.UpdateSessionStore)
 - workspace: GET /api/environments/v1/{name} (Environments.GetOperation)
+- workspace: GET /api/2.0/mlflow/{name} (Experiments.GetIssueDetectionRun)
 - workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetFile)
 - workspace: GET /api/2.0/migrations/{name} (GenieMigrate.GetOperation)
 - workspace: GET /api/2.0/lakewatch/{name} (Lakewatch.GetCommonConfig)
@@ -74,14 +78,19 @@ Source: databricks-sdk-go v0.204.0 (OpenAPI `53e4c6273d2874b13429a178dbbc57b5aac
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetExternalServicePrincipalProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetExternalUserProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetGroupProxy)
+- workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetMeProxy)
+- workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetMeTransitiveParentGroupProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetServicePrincipalProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetUserProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetWorkspaceAssignmentProxy)
 - workspace: GET /api/2.0/identity/{name} (WorkspaceIamV2.GetWorkspaceIdentityDetail)
+- workspace: GET /api/2.0/identity/{parent}/transitive-parent-groups (WorkspaceIamV2.ListTransitiveParentGroupsProxy)
 - workspace: PATCH /api/2.0/identity/{name} (WorkspaceIamV2.UpdateServicePrincipalProxy)
 - workspace: PATCH /api/2.0/identity/{name} (WorkspaceIamV2.UpdateUserProxy)
 - workspace: PATCH /api/2.0/identity/{name} (WorkspaceIamV2.UpdateWorkspaceAssignmentProxy)
 - workspace: PATCH /api/2.0/identity/{name} (WorkspaceIamV2.UpdateWorkspaceIdentityDetail)
+- workspace: GET /api/zero-ops/v1/{name} (ZeroOps.GetZeroOpsAgentNotificationSubscription)
+- workspace: PATCH /api/zero-ops/v1/{name} (ZeroOps.UpdateZeroOpsAgentNotificationSubscription)
 
 ## Skipped services
 

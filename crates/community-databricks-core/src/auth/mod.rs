@@ -13,6 +13,10 @@
 //! `mem-oidc` is Rust-only (an in-memory ID-token source,
 //! databricks-sdk-go#1790).
 //!
+//! Interactive sign-in in a browser (`external-browser`, the OAuth
+//! authorization-code grant with PKCE) is available through
+//! [`BrowserLogin`]. It needs a person, so it is never part of the chain.
+//!
 //! Azure and Google tokens come from the vendors' own crates
 //! (`azure_identity`, `google-cloud-auth`); this crate adds the Databricks
 //! parts. Go's `basic` and `metadata-service` are deliberately not ported
@@ -26,6 +30,7 @@ mod m2m;
 mod oidc;
 mod pat;
 mod token;
+mod u2m;
 mod wif;
 
 use std::fmt::Debug;
@@ -45,6 +50,7 @@ pub use m2m::M2mCredentials;
 pub use oidc::OAuthEndpoints;
 pub use pat::PatCredentials;
 pub use token::{CachedTokenSource, Token, TokenSource};
+pub use u2m::{BrowserCredentials, BrowserLogin, DATABRICKS_CLI_CLIENT_ID, DEFAULT_REDIRECT_URI};
 pub use wif::{
     AzureDevOpsOidcCredentials, EnvOidcCredentials, FileOidcCredentials, GithubOidcCredentials,
     IdToken, IdTokenFn, IdTokenSource, MemOidcCredentials,
