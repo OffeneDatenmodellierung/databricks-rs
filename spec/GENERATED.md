@@ -2,9 +2,9 @@
 
 Produced by `cargo xtask codegen` from `spec/ir.json`. DO NOT EDIT.
 
-Source: databricks-sdk-go v0.213.0 (OpenAPI `9011dc8031516a14e512e0eeae1085beb2781093`).
+Source: databricks-sdk-go v0.216.0 (OpenAPI `9daf6474b7c1ce950c440806dbe267e04bfdbe46`).
 
-- 48 packages, 203 services, 1481 operations (1481 generated), 4284 types.
+- 49 packages, 204 services, 1489 operations (1489 generated), 4314 types.
 
 ## Not generated (binary or streaming payloads)
 

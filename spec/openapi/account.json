@@ -3411,7 +3411,8 @@
         "description": "The details of a principal's access to a workspace.",
         "properties": {
           "access_type": {
-            "$ref": "#/components/schemas/iamv2.WorkspaceAccessDetailAccessType"
+            "$ref": "#/components/schemas/iamv2.WorkspaceAccessDetailAccessType",
+            "description": "Whether access is direct or inherited through a group."
           },
           "account_id": {
             "description": "The account ID parent of the workspace where the principal has access.",
@@ -3434,7 +3435,8 @@
             "type": "integer"
           },
           "principal_type": {
-            "$ref": "#/components/schemas/iamv2.PrincipalType"
+            "$ref": "#/components/schemas/iamv2.PrincipalType",
+            "description": "Whether the principal is a user, service principal, or group."
           },
           "status": {
             "$ref": "#/components/schemas/iamv2.State",
@@ -3540,7 +3542,8 @@
             "type": "integer"
           },
           "principal_type": {
-            "$ref": "#/components/schemas/iamv2.PrincipalType"
+            "$ref": "#/components/schemas/iamv2.PrincipalType",
+            "description": "Whether the principal is a user, service principal, or group."
           },
           "workspace_id": {
             "description": "The workspace ID where the principal is assigned.",
@@ -3877,7 +3880,7 @@
             "description": "The Azure connection used by the gateway."
           },
           "bandwidth_tier_gigabits_per_second": {
-            "description": "The provisioned bandwidth tier for an Azure gateway, in gigabits per\nsecond. Required when creating an Azure gateway.",
+            "description": "Provisioned bandwidth tier in gigabits per second for AWS and Azure\ngateways. Required when creating an Azure gateway. Azure tiers are 10,\n30, 50, and 100, plus any additional tiers above 100 enabled for the\naccount (multiples of 10, up to 1800). On AWS, a tier can be set only\nwhen the account is enabled for tier selection, and must be one of the\ntiers enabled for it; an AWS gateway without a tier runs at the 30 Gbps\ndefault. To update the tier, include this field in the update mask.\nClearing it with the mask restores the 30 Gbps default.",
             "format": "int64",
             "type": "integer"
           },
@@ -6224,6 +6227,23 @@
         },
         "type": "object"
       },
+      "settings.CustomerFacingIngressNetworkPolicyManagedClientApplication": {
+        "description": "A Databricks-managed partner platform identified by name (e.g.,\n\"databricks-slack-app\", \"powerbi\"). Customers reference a partner by name;\nDatabricks keeps the underlying application identifiers or IP ranges current.",
+        "properties": {
+          "name": {
+            "description": "Name of the partner platform. Examples include \"databricks-slack-app\" and\n\"powerbi\".",
+            "type": "string"
+          },
+          "regions": {
+            "description": "Partner regions to allow, e.g., [\"EastUS\", \"WestEurope\"]. Only supported\nfor partners that connect from published IP ranges; must be empty for\npartners that connect through a Databricks-hosted integration, such as\nSlack and Microsoft Teams. Each region must belong to the partner named\nin `name`. Region casing matches the partner's source, so values are\nstored verbatim, not lowercased.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "settings.CustomerFacingIngressNetworkPolicyPrivateAccess": {
         "description": "Configures how requests arriving over private connectivity, such as\nregistered endpoints, are allowed or denied access.",
         "properties": {
@@ -6365,6 +6385,10 @@
           "included_ip_ranges": {
             "$ref": "#/components/schemas/settings.CustomerFacingIngressNetworkPolicyIpRanges",
             "description": "Will not allow IP ranges with private IPs."
+          },
+          "managed_client_application": {
+            "$ref": "#/components/schemas/settings.CustomerFacingIngressNetworkPolicyManagedClientApplication",
+            "description": "A Databricks-managed partner platform (e.g., Slack, Power BI), identified\nby name. OAuth-based partners (e.g., Slack, Microsoft Teams) are matched\nby their OAuth application and are supported in workspace-attached\npolicies only. IP-based partners are matched by their published ranges\nand are supported in both workspace-attached policies and the\naccount-policy. Supported in allow rules only."
           }
         },
         "type": "object"
@@ -8215,6 +8239,10 @@
       },
       "settingsv2.RestrictWorkspaceAdminsMessage": {
         "properties": {
+          "disable_domain_creation": {
+            "description": "When true, workspace admins cannot create discovery domains. ALLOW_ALL\nstatus does not override this; they are independent.",
+            "type": "boolean"
+          },
           "disable_gov_tag_creation": {
             "description": "When true, workspace admins cannot create governance tags. ALLOW_ALL\nstatus does not override this; they are independent.",
             "type": "boolean"
@@ -8461,15 +8489,15 @@
     }
   },
   "info": {
-    "description": "Databricks Account API, generated by databricks-rs (`cargo xtask codegen`) from databricks-sdk-go v0.213.0 — itself generated from Databricks' OpenAPI spec `9011dc8031516a14e512e0eeae1085beb2781093`. Unofficial; see https://docs.databricks.com/api/account/introduction for the reference documentation.",
+    "description": "Databricks Account API, generated by databricks-rs (`cargo xtask codegen`) from databricks-sdk-go v0.216.0 — itself generated from Databricks' OpenAPI spec `9daf6474b7c1ce950c440806dbe267e04bfdbe46`. Unofficial; see https://docs.databricks.com/api/account/introduction for the reference documentation.",
     "license": {
       "identifier": "Apache-2.0",
       "name": "Apache-2.0"
     },
     "title": "Databricks Account API",
-    "version": "0.213.0",
-    "x-databricks-go-sdk-version": "v0.213.0",
-    "x-databricks-openapi-sha": "9011dc8031516a14e512e0eeae1085beb2781093"
+    "version": "0.216.0",
+    "x-databricks-go-sdk-version": "v0.216.0",
+    "x-databricks-openapi-sha": "9daf6474b7c1ce950c440806dbe267e04bfdbe46"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -1,6 +1,6 @@
 # Spot-check against the published API reference
 
-Spec: databricks-sdk-go v0.213.0, OpenAPI `9011dc8031516a14e512e0eeae1085beb2781093`. Sample: `sample-2026-09-25.json` (2026-09-25).
+Spec: databricks-sdk-go v0.216.0, OpenAPI `9daf6474b7c1ce950c440806dbe267e04bfdbe46`. Sample: `sample-2026-09-25.json` (2026-09-25).
 
 > WebFetch of docs.databricks.com/api/<client>/<service>/<operation>. The site is a JS single-page app; only some pages expose server-rendered operation lists, which a summarising model extracts verbatim. Single-operation answers proved unreliable (e.g. clusters/list was first reported as /api/2.0/clusters/list; the verbatim list on clusters/get shows /api/2.1), so only verbatim per-service lists are recorded. Pages that returned nothing verbatim: workspace tables/get, jobs/runnow, clusters/list; account budgets/list, metastores/list (404).
 

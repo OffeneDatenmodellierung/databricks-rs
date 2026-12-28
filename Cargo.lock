@@ -347,6 +347,7 @@ dependencies = [
  "community-databricks-sdk-iam",
  "community-databricks-sdk-iamv2",
  "community-databricks-sdk-jobs",
+ "community-databricks-sdk-knowledge",
  "community-databricks-sdk-knowledgeassistants",
  "community-databricks-sdk-lakewatch",
  "community-databricks-sdk-marketplace",
@@ -599,6 +600,15 @@ version = "0.4.0"
 dependencies = [
  "community-databricks-core",
  "community-databricks-sdk-compute",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "community-databricks-sdk-knowledge"
+version = "0.1.0"
+dependencies = [
+ "community-databricks-core",
  "serde",
  "serde_json",
 ]
