@@ -1,7 +1,7 @@
 {
  "source": {
-  "go_sdk_version": "v0.213.0",
-  "openapi_sha": "9011dc8031516a14e512e0eeae1085beb2781093"
+  "go_sdk_version": "v0.216.0",
+  "openapi_sha": "9daf6474b7c1ce950c440806dbe267e04bfdbe46"
  },
  "services": [
   {
@@ -8808,7 +8808,7 @@
     },
     {
      "name": "RescanCatalog",
-     "doc": "Rescan the tables in a catalog's Data Classification scope that changed since\ntheir last scan.\n\nThe rescan uses the catalog's current classifiers and follows its config\n(schema selection) and SKIP tags. Tables with no commits since their last\nscan are skipped. Views and tables without a Delta commit history keep their\nregular rescan schedule. The call returns once the rescan is scheduled;\nscanning runs in the background. If a scan of the catalog is running, the\ncall cancels it and starts a new run. - Data Classification must be enabled\nfor the catalog. - The call must come from the workspace where Data\nClassification was enabled.",
+     "doc": "Rescan the tables in a catalog's Data Classification scope that changed since\ntheir last scan.\n\nThe rescan uses the catalog's current classifiers, follows its schema\nselection, and skips tables and columns tagged to skip scanning. Tables with\nno commits since their last scan are skipped. Views and tables without a\nDelta commit history keep their regular rescan schedule. The call returns\nonce the rescan is scheduled; scanning runs in the background. If a scan of\nthe catalog is running, the call cancels it and starts a new run. - Data\nClassification must be enabled for the catalog. - The call must come from the\nworkspace where Data Classification was enabled.",
      "verb": "POST",
      "path": [
       {
@@ -14572,7 +14572,7 @@
     },
     {
      "name": "GenieCreateEvalRun",
-     "doc": "Starts a benchmark evaluation run that asks Genie each selected benchmark\nquestion in a Genie space and compares every response with the benchmark SQL.\nThe run executes asynchronously: the response is the new run with its current\nstatus. If it is still running, poll with the get method until the status is\nterminal.",
+     "doc": "Starts a benchmark evaluation run: Genie answers each selected benchmark\nquestion, and each response is assessed against the benchmark's expected\nanswer. The run executes asynchronously; poll it with [Get a benchmark\nevaluation run](:method:genie/geniegetevalrun) until its status is terminal.",
      "verb": "POST",
      "path": [
       {
@@ -14601,7 +14601,7 @@
     },
     {
      "name": "GenieGetEvalResultDetails",
-     "doc": "Gets the full result for one benchmark question in an evaluation run: its\nassessment and the reasons for it, Genie's response with the SQL execution\nresult, and the expected response from the benchmark. The result must belong\nto the given run.",
+     "doc": "Gets the full result for one benchmark question in an evaluation run: the\nassessment and its reasons, Genie's response, and the expected response. The\nresult must belong to the given run.",
      "verb": "GET",
      "path": [
       {
@@ -17577,6 +17577,245 @@
   },
   {
    "client": "workspace",
+   "accessor": "Knowledge",
+   "package": "knowledge",
+   "name": "Knowledge",
+   "doc": "Create and manage knowledge pages — business terms and concepts\norganized by domain and linked to tables, dashboards, notebooks, and\nother assets so users can discover trusted, governed definitions.",
+   "methods": [
+    {
+     "name": "CreateAssetLink",
+     "doc": "Create an asset link on a page. For REST, send AssetLink fields directly as\nthe JSON request body; the parent path supplies the page and category. An\nexisting target with the same asset type, scope, and resolved asset ID in\nthat page/category returns the original link and creation time.",
+     "verb": "POST",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "parent",
+       "multi_segment": true
+      },
+      {
+       "lit": "/asset-links"
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "CreateAssetLinkRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "AssetLink"
+     },
+     "body_field": "asset_link",
+     "accept": "application/json",
+     "content_type": "application/json",
+     "workspace_header": true
+    },
+    {
+     "name": "CreatePage",
+     "doc": "Create a knowledge page. Optional `request_id` makes retries idempotent while\nthe page exists; without it, retries can create duplicate drafts. For REST,\nsend Page fields as the JSON body and `request_id` as a query parameter. When\npage permissions are enforced, creating a published page or assigning another\nowner requires Page Manager or Domain Admin permissions on the domain,\nincluding inherited grants. Creating your own draft requires neither grant.\n\nErrors: `INVALID_PARAMETER_VALUE` (missing `page`/`domain` or field\nvalidation), `NOT_FOUND` (the referenced `domain` does not exist),\n`ALREADY_EXISTS` (a published page with the same `domain` and `display_name`\nalready exists), `PERMISSION_DENIED` (insufficient permissions),\n`RESOURCE_EXHAUSTED` (rate limited), `INTERNAL_ERROR` (unexpected failure).",
+     "verb": "POST",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/pages"
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "CreatePageRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "Page"
+     },
+     "body_field": "page",
+     "explicit_query": [
+      {
+       "name": "request_id",
+       "field": "request_id"
+      }
+     ],
+     "accept": "application/json",
+     "content_type": "application/json",
+     "workspace_header": true,
+     "request_init": [
+      {
+       "field": "request_id",
+       "when": "unset",
+       "uuid": true
+      }
+     ]
+    },
+    {
+     "name": "DeleteAssetLink",
+     "doc": "Delete an asset link by its full resource name. Returns NOT_FOUND if the link\ndoes not exist, including when it has already been deleted.",
+     "verb": "DELETE",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "name",
+       "multi_segment": true
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "DeleteAssetLinkRequest"
+     },
+     "accept": "application/json",
+     "workspace_header": true
+    },
+    {
+     "name": "DeletePage",
+     "doc": "Delete a knowledge page by resource name.\n\nReturns `NOT_FOUND` if no page with the given `name` exists.",
+     "verb": "DELETE",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "name",
+       "multi_segment": true
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "DeletePageRequest"
+     },
+     "accept": "application/json",
+     "workspace_header": true
+    },
+    {
+     "name": "GetAssetLink",
+     "doc": "Get an asset link by its full resource name. Table links return the table's\ncurrent FQN and require access to that table. Query and Genie links return\nnative UUIDs and require access in the caller's workspace. Returns NOT_FOUND\nif the link is missing or its target identifier cannot be resolved.",
+     "verb": "GET",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "name",
+       "multi_segment": true
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "GetAssetLinkRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "AssetLink"
+     },
+     "accept": "application/json",
+     "workspace_header": true
+    },
+    {
+     "name": "GetPage",
+     "doc": "Get a knowledge page by resource name.\n\nReturns `NOT_FOUND` if no page with the given `name` exists.",
+     "verb": "GET",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "name",
+       "multi_segment": true
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "GetPageRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "Page"
+     },
+     "accept": "application/json",
+     "workspace_header": true
+    },
+    {
+     "name": "ListPages",
+     "doc": "List visible knowledge pages in the account, optionally narrowed by `domain`\nand `state`. With a domain filter, the caller must administer that domain,\nincluding through inherited grants. Without a domain filter, including when\nfiltering only by state, account-wide Manage Discover or Account Admin\npermission is required. List returns page metadata.\n\nThis method is generated by Databricks SDK Code Generator.",
+     "verb": "GET",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/pages"
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "ListPagesRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "ListPagesResponse"
+     },
+     "accept": "application/json",
+     "workspace_header": true,
+     "pagination": {
+      "kind": "token",
+      "items": "pages",
+      "item_type": {
+       "kind": "ref",
+       "pkg": "knowledge",
+       "name": "Page"
+      },
+      "resp_field": "next_page_token",
+      "req_field": "page_token"
+     }
+    },
+    {
+     "name": "UpdatePage",
+     "doc": "Update an existing knowledge page. For REST, send Page fields directly as the\nJSON body and supply `update_mask` as a query parameter. The resource `name`\nidentifies the page; omitted mask fields retain their stored values.\n\nErrors: `INVALID_PARAMETER_VALUE` (field validation or a nonexistent target\ndomain), `NOT_FOUND` (the page does not exist), `ALREADY_EXISTS` (a rename or\ndomain change would collide with another published page), `PERMISSION_DENIED`\n(insufficient permissions), `RESOURCE_EXHAUSTED`, `ABORTED`,\n`INTERNAL_ERROR`.",
+     "verb": "PATCH",
+     "path": [
+      {
+       "lit": "/api/2.0/knowledge/"
+      },
+      {
+       "field": "name",
+       "multi_segment": true
+      }
+     ],
+     "request": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "UpdatePageRequest"
+     },
+     "response": {
+      "kind": "ref",
+      "pkg": "knowledge",
+      "name": "Page"
+     },
+     "body_field": "page",
+     "explicit_query": [
+      {
+       "name": "update_mask",
+       "field": "update_mask",
+       "field_mask": true
+      }
+     ],
+     "accept": "application/json",
+     "content_type": "application/json",
+     "workspace_header": true
+    }
+   ]
+  },
+  {
+   "client": "workspace",
    "accessor": "KnowledgeAssistants",
    "package": "knowledgeassistants",
    "name": "KnowledgeAssistants",
@@ -18907,7 +19146,7 @@
     },
     {
      "name": "DeleteDatasource",
-     "doc": "Deletes a datasource by its resource name.",
+     "doc": "Deletes a datasource by its resource name. Lakewatch doesn't drop the tables\nit wrote. When it deletes a pipeline that ran the datasource, it doesn't ask\nto keep the pipeline's tables, so they are kept only where deleting a\npipeline keeps its tables by default.",
      "verb": "DELETE",
      "path": [
       {
@@ -28677,7 +28916,7 @@
     },
     {
      "name": "ExecuteCommandSync",
-     "doc": "Runs a command in the sandbox and blocks until it exits, returning the\ncaptured stdout, stderr and exit code in a single response.\n\nCaptures the first 512 KiB of stdout and stderr independently, measured as\nraw bytes before UTF-8 conversion. Excess output is discarded and truncated\nis set without stopping the command. See execution_timeout for time limits.",
+     "doc": "Runs a command in the sandbox and blocks until it exits, returning the\ncaptured stdout, stderr and exit code in a single response.\n\nCaptures the first 512 KiB of stdout and stderr independently, measured as\nraw bytes before UTF-8 conversion. Excess output is discarded and truncated\nis set without stopping the command.\n\nRequests are limited to 55 seconds. Use streaming command execution for\nlonger-running commands.",
      "verb": "POST",
      "path": [
       {
@@ -37903,7 +38142,7 @@
    "methods": [
     {
      "name": "CreateZeroOpsAgent",
-     "doc": "Creates a ZeroOps Agent with the specified monitoring configuration. The\ncreator receives the `CAN_MANAGE` permission. New agents have no\nnotifications configured.\n\nRequests are not idempotent: retrying a successful request creates duplicate\nagents.\n\nThe agent must run as the caller or as a service principal on which the\ncaller has the `CAN_USE` permission.",
+     "doc": "Creates a ZeroOps Agent with the specified monitoring configuration. The\ncreator receives the `CAN_MANAGE` permission. New agents have no\nnotifications configured.\n\nTo make creation idempotent, specify `zero_ops_agent_id` and reuse it on\nretries. If an agent with that ID already exists, the request fails and\nleaves the agent unchanged. If you omit the ID, a retry can create another\nagent.\n\nThe agent must run as the caller or as a service principal on which the\ncaller has the `CAN_USE` permission.",
      "verb": "POST",
      "path": [
       {
@@ -37933,7 +38172,7 @@
     },
     {
      "name": "DeleteZeroOpsAgent",
-     "doc": "Permanently deletes a ZeroOps Agent and all insights it created. Monitored\nassets are unaffected.\n\nThe caller must have the `CAN_MANAGE` permission on the agent to call this\nAPI.",
+     "doc": "Removes a ZeroOps Agent. Its insights will no longer be available. Monitored\nassets are unaffected.\n\nThe caller must have the `CAN_MANAGE` permission on the agent to call this\nAPI.",
      "verb": "DELETE",
      "path": [
       {
@@ -49495,7 +49734,7 @@
     },
     {
      "name": "Batch",
-     "doc": "The AI Functions Asynchronous API lets you process large volumes of requests\nas a batch in a single call. It is in Beta: a workspace admin must turn on\nthe **AI Functions Asynchronous API** preview on the workspace Previews page\nbefore you can call it.\n\nFor examples, see\n[`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),\n[`ai_extract`](/agents/agent-bricks/info-extraction#asynchronous-api), and\n[`ai_classify`](/agents/agent-bricks/classification#asynchronous-api).",
+     "doc": "The AI Functions Asynchronous API lets you process large volumes of requests\nas a batch in a single call.\n\nFor examples, see\n[`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),\n[`ai_extract`](/agents/agent-bricks/info-extraction#asynchronous-api), and\n[`ai_classify`](/agents/agent-bricks/classification#asynchronous-api).",
      "kind": "struct",
      "fields": [
       {
@@ -49512,7 +49751,7 @@
       {
        "name": "endpoint",
        "go_name": "Endpoint",
-       "doc": "The AI function, for example `ai_parse_document`.",
+       "doc": "The AI function: `ai_classify`, `ai_decide`, `ai_extract`, or\n`ai_parse_document`.",
        "type": {
         "kind": "string"
        },
@@ -49523,7 +49762,7 @@
       {
        "name": "input_ref",
        "go_name": "InputRef",
-       "doc": "Unity Catalog volume path of the JSONL input file. Each line is one\nrequest, in the form `{\"custom_id\": ..., \"body\": ...}`. The file can hold\nup to 50,000 requests and be up to 200 MiB.",
+       "doc": "Unity Catalog volume path of the JSONL input file (or a volume directory\nfor `ai_parse_document`). Each line is one request in the form\n`{\"custom_id\": ..., \"body\": ...}`, up to 50,000 requests and 200 MiB.\n\n`body` holds per-request arguments under their SQL parameter names (see\n`params`). Inline binary and base64 media inputs are not supported; pass\nUnity Catalog volume paths for multimodal media (for example, documents\nfor `ai_parse_document` and image files for `ai_decide`).\n\nFor example, a line for `ai_classify` with per-row `labels`:\n\n```json {\"custom_id\": \"ticket-1\", \"body\": {\"content\": \"The mug arrived\ndamaged.\", \"labels\": [\"refund\", \"support\"]}} ```\n\nFor example, a line for `ai_decide` with an image in a volume:\n\n```json {\"custom_id\": \"ticket-1\", \"body\": {\"state\": [{\"type\": \"text\",\n\"text\": \"The mug arrived damaged.\"}, {\"type\": \"image\", \"file\":\n\"/Volumes/main/default/batch/ticket-1.png\"}]}} ```",
        "type": {
         "kind": "string"
        },
@@ -49556,7 +49795,7 @@
       {
        "name": "params",
        "go_name": "Params",
-       "doc": "Parameters of the function other than its input, applied to every request\nin the batch, for example `schema` for `ai_extract`. Put function\noptions, such as `version`, in a nested `options` object. For the\nparameters of each function, see [AI\nFunctions](/large-language-models/ai-functions).",
+       "doc": "Parameters applied to every request in the batch, using each function's\nSQL parameter names. Put function options, such as `version`, in a nested\n`options` object.\n\nArgument placement follows each function's SQL signature:\n\n- **Constant literal parameters in SQL** (for example, `schema`,\n`questions`, or `options`): go in `params` only. - **SQL expression\nparameters** (for example, `content`, `state`, or `labels`): go in every\nrequest's `body`. Non-input expression parameters (such as `labels`) can\nalternatively go in `params` to share one value across the batch, never\nin both.\n\nFor each function's parameters, see the SQL docs at [AI\nFunctions](/large-language-models/ai-functions).",
        "type": {
         "kind": "map",
         "elem": {
@@ -49594,7 +49833,7 @@
       {
        "name": "status",
        "go_name": "Status",
-       "doc": "Output only. The status of the batch. A batch starts as `PENDING`, runs\nas `IN_PROGRESS`, is `FINALIZING` while the output file is written, and\nends as `COMPLETED`. A running batch that is cancelled is `CANCELLING`,\nthen `CANCELLED`. A `COMPLETED` batch can include requests that failed,\nand a `FAILED` batch has no `output_ref`.",
+       "doc": "Output only. The status of the batch. A batch starts as `PENDING`, runs\nas `IN_PROGRESS` until the output file is written, and ends as\n`COMPLETED`. A running batch that is cancelled is `CANCELLING`, then\n`CANCELLED`. A `COMPLETED` batch can include requests that failed, and a\n`FAILED` batch has no `output_ref`.",
        "type": {
         "kind": "ref",
         "pkg": "aifunctions",
@@ -49666,10 +49905,6 @@
       {
        "go_name": "BatchStatusFailed",
        "value": "FAILED"
-      },
-      {
-       "go_name": "BatchStatusFinalizing",
-       "value": "FINALIZING"
       },
       {
        "go_name": "BatchStatusInProgress",
@@ -50335,7 +50570,7 @@
       {
        "name": "guidance",
        "go_name": "Guidance",
-       "doc": "Guidance for this endpoint: the guidance types that can apply to it and\nwhen Target QPS was last changed. Returned by `GetEndpoint` and\n`UpdateEndpoint` when endpoint guidance is available in the workspace;\nunset otherwise.",
+       "doc": "Guidance for this endpoint: the guidance types that can apply to it, when\nTarget QPS was last changed and, when the `GetEndpoint` request sets\n`include_target_qps_recommendation`, Target QPS recommendations. Returned\nby `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available\nin the workspace; unset otherwise.",
        "type": {
         "kind": "ref",
         "pkg": "aisearch",
@@ -50462,7 +50697,7 @@
       {
        "name": "warnings",
        "go_name": "Warnings",
-       "doc": "Advisory warnings about the endpoint's indexes that can limit its query\nthroughput, covering only the indexes the caller can access. Returned\nonly by `GetEndpoint`, and only for a Standard endpoint with a Target QPS\nset. Can be empty.",
+       "doc": "Advisory warnings about the endpoint's indexes that can limit its query\nthroughput, covering only the indexes the caller can access. Returned\nonly by `GetEndpoint` when the request sets `include_warnings`, and only\nfor a Standard endpoint with a Target QPS set. Can be empty.",
        "type": {
         "kind": "list",
         "elem": {
@@ -50497,6 +50732,32 @@
        "required": false,
        "location": "body",
        "json": "applicable_types"
+      },
+      {
+       "name": "target_qps_increase",
+       "go_name": "TargetQpsIncrease",
+       "doc": "A higher or starting Target QPS for the endpoint's recent query traffic.\nSet only when the request sets `include_target_qps_recommendation`; best\neffort, so it can be unset even then.",
+       "type": {
+        "kind": "ref",
+        "pkg": "aisearch",
+        "name": "TargetQpsIncreaseRecommendation"
+       },
+       "required": false,
+       "location": "body",
+       "json": "target_qps_increase"
+      },
+      {
+       "name": "target_qps_recommendation",
+       "go_name": "TargetQpsRecommendation",
+       "doc": "A lower Target QPS that would still serve the endpoint's recent peak\nquery traffic. Set only when the request sets\n`include_target_qps_recommendation`; best effort, so it can be unset even\nthen.",
+       "type": {
+        "kind": "ref",
+        "pkg": "aisearch",
+        "name": "TargetQpsRecommendation"
+       },
+       "required": false,
+       "location": "body",
+       "json": "target_qps_recommendation"
       },
       {
        "name": "target_qps_update_time",
@@ -51064,6 +51325,28 @@
      "kind": "struct",
      "fields": [
       {
+       "name": "include_target_qps_recommendation",
+       "go_name": "IncludeTargetQpsRecommendation",
+       "doc": "Whether to add Target QPS recommendations\n(`guidance.target_qps_recommendation` and `guidance.target_qps_increase`)\nto the endpoint's guidance. Recommendations are computed only for some\nStandard endpoints.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "query",
+       "query": "include_target_qps_recommendation"
+      },
+      {
+       "name": "include_warnings",
+       "go_name": "IncludeWarnings",
+       "doc": "Whether to compute and return the endpoint's `warnings`; see\n`Endpoint.warnings` for when they are returned. Defaults to false because\ncomputing warnings adds work to the request.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "query",
+       "query": "include_warnings"
+      },
+      {
        "name": "name",
        "go_name": "Name",
        "doc": "Full resource name of the endpoint. Format:\n`workspaces/{workspace_id}/endpoints/{endpoint_id}`",
@@ -51620,7 +51903,7 @@
       {
        "name": "page_size",
        "go_name": "PageSize",
-       "doc": "Maximum number of series to return in one page. Must not be negative.\nDefaults to 100; values above 1000 are reduced to 1000.",
+       "doc": "Maximum number of series to return in one page. Must not be negative.\nDefaults to 100; values above 10000 are reduced to 10000.",
        "type": {
         "kind": "int"
        },
@@ -52274,6 +52557,174 @@
      "kind": "struct"
     },
     {
+     "name": "TargetQpsIncreaseRecommendation",
+     "doc": "A higher Target QPS for the endpoint's recent traffic, or a starting Target\nQPS when none is set. Field observations cover the evaluation window: the\nlast 7 days, or since Target QPS last changed if that is later.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "guidance_type",
+       "go_name": "GuidanceType",
+       "doc": "Guidance type this recommendation backs.",
+       "type": {
+        "kind": "ref",
+        "pkg": "aisearch",
+        "name": "GuidanceType"
+       },
+       "required": false,
+       "location": "body",
+       "json": "guidance_type"
+      },
+      {
+       "name": "limit",
+       "go_name": "Limit",
+       "doc": "Why the suggestion is limited.",
+       "type": {
+        "kind": "ref",
+        "pkg": "aisearch",
+        "name": "TargetQpsIncreaseRecommendationLimit"
+       },
+       "required": false,
+       "location": "body",
+       "json": "limit"
+      },
+      {
+       "name": "peak_demand_qps",
+       "go_name": "PeakDemandQps",
+       "doc": "Highest hourly served plus capacity-rejected query rate in the evaluation\nwindow, in queries per second. For `NEAR_TARGET_QPS`, the served query\nrate only.",
+       "type": {
+        "kind": "float64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "peak_demand_qps"
+      },
+      {
+       "name": "peak_utilization_percent",
+       "go_name": "PeakUtilizationPercent",
+       "doc": "Highest hourly endpoint utilization percentage in the evaluation window.",
+       "type": {
+        "kind": "float64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "peak_utilization_percent"
+      },
+      {
+       "name": "rejected_query_count",
+       "go_name": "RejectedQueryCount",
+       "doc": "Capacity-rejected queries in the evaluation window.",
+       "type": {
+        "kind": "int64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "rejected_query_count"
+      },
+      {
+       "name": "suggested_target_qps",
+       "go_name": "SuggestedTargetQps",
+       "doc": "Suggested Target QPS; unset for `AT_MAX_TARGET_QPS` and `CAPACITY_LIMIT`.",
+       "type": {
+        "kind": "int64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "suggested_target_qps"
+      }
+     ]
+    },
+    {
+     "name": "TargetQpsIncreaseRecommendationLimit",
+     "doc": "Why the suggestion stops short of the traffic, or why there is none.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "TargetQpsIncreaseRecommendationLimitAtMaxTargetQps",
+       "value": "AT_MAX_TARGET_QPS"
+      },
+      {
+       "go_name": "TargetQpsIncreaseRecommendationLimitCapacityLimit",
+       "value": "CAPACITY_LIMIT"
+      },
+      {
+       "go_name": "TargetQpsIncreaseRecommendationLimitMaxTargetQps",
+       "value": "MAX_TARGET_QPS"
+      },
+      {
+       "go_name": "TargetQpsIncreaseRecommendationLimitStepLimit",
+       "value": "STEP_LIMIT"
+      }
+     ]
+    },
+    {
+     "name": "TargetQpsRecommendation",
+     "doc": "A lower Target QPS that would still serve the endpoint's recent peak query\ntraffic.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "level",
+       "go_name": "Level",
+       "doc": "Severity of this recommendation.",
+       "type": {
+        "kind": "ref",
+        "pkg": "aisearch",
+        "name": "TargetQpsRecommendationRecommendationLevel"
+       },
+       "required": false,
+       "location": "body",
+       "json": "level"
+      },
+      {
+       "name": "peak_qps",
+       "go_name": "PeakQps",
+       "doc": "Highest hourly query rate over the last 7 days, in queries per second.",
+       "type": {
+        "kind": "float64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "peak_qps"
+      },
+      {
+       "name": "peak_utilization_percent",
+       "go_name": "PeakUtilizationPercent",
+       "doc": "Highest hourly endpoint utilization percentage over the last 7 days.",
+       "type": {
+        "kind": "float64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "peak_utilization_percent"
+      },
+      {
+       "name": "suggested_target_qps",
+       "go_name": "SuggestedTargetQps",
+       "doc": "Suggested Target QPS.",
+       "type": {
+        "kind": "int64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "suggested_target_qps"
+      }
+     ]
+    },
+    {
+     "name": "TargetQpsRecommendationRecommendationLevel",
+     "doc": "Severity of a Target QPS recommendation.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "TargetQpsRecommendationRecommendationLevelInfo",
+       "value": "INFO"
+      },
+      {
+       "go_name": "TargetQpsRecommendationRecommendationLevelWarning",
+       "value": "WARNING"
+      }
+     ]
+    },
+    {
      "name": "ThroughputChangeRequestState",
      "doc": "State of the most recent throughput change request issued against a Storage\nOptimized endpoint. Surfaced on\n`EndpointThroughputInfo.change_request_state`.",
      "kind": "enum",
@@ -52516,6 +52967,19 @@
        "json": "compute_status"
       },
       {
+       "name": "compute_type",
+       "go_name": "ComputeType",
+       "doc": "The kind of compute the app asks for. LIQUID requires a space.\nPROVISIONED is available outside a space and is the default there.\nOmitting this field in a space creates a micro app. The kind of compute\ncan't change after the app is created. This field returns the last value\nthe client set and is omitted if the client never set it;\neffective_compute_type has the kind of compute the app runs on.",
+       "type": {
+        "kind": "ref",
+        "pkg": "apps",
+        "name": "AppComputeType"
+       },
+       "required": false,
+       "location": "body",
+       "json": "compute_type"
+      },
+      {
        "name": "create_time",
        "go_name": "CreateTime",
        "doc": "The creation time of the app. Formatted timestamp in ISO 8601.",
@@ -52582,6 +53046,19 @@
        "required": false,
        "location": "body",
        "json": "effective_budget_policy_id"
+      },
+      {
+       "name": "effective_compute_type",
+       "go_name": "EffectiveComputeType",
+       "doc": "The kind of compute the app runs on. Omitted for a micro app created\nwithout compute_type.",
+       "type": {
+        "kind": "ref",
+        "pkg": "apps",
+        "name": "AppComputeType"
+       },
+       "required": false,
+       "location": "body",
+       "json": "effective_compute_type"
       },
       {
        "name": "effective_resources",
@@ -52994,6 +53471,21 @@
      ]
     },
     {
+     "name": "AppComputeType",
+     "doc": "The kind of compute an app runs on.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "AppComputeTypeLiquid",
+       "value": "LIQUID"
+      },
+      {
+       "go_name": "AppComputeTypeProvisioned",
+       "value": "PROVISIONED"
+      }
+     ]
+    },
+    {
      "name": "AppDeployment",
      "doc": "A deployment of an app's source code, taken from a workspace path or a Git\nreference. When a deployment succeeds, it becomes the app's active\ndeployment. See\nhttps://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy.",
      "kind": "struct",
@@ -53114,6 +53606,17 @@
        "json": "mode"
       },
       {
+       "name": "scan_integrity_protected",
+       "go_name": "ScanIntegrityProtected",
+       "doc": "Whether the scan ran where app code could not tamper with its results:\nfalse when the scan ran in the app's own environment (a classic app's\npod), true in the secure sandbox.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "scan_integrity_protected"
+      },
+      {
        "name": "scan_omitted_count_is_lower_bound",
        "go_name": "ScanOmittedCountIsLowerBound",
        "doc": "Whether `scan_omitted_findings_count` is a lower bound rather than an\nexact count, because the scanner itself stopped counting.",
@@ -53147,6 +53650,28 @@
        "required": false,
        "location": "body",
        "json": "scan_status"
+      },
+      {
+       "name": "scan_suppressed_findings_count",
+       "go_name": "ScanSuppressedFindingsCount",
+       "doc": "The total number of findings the scan found suppressed inline in the\napp's source code, counted before the per-deployment findings cap. It can\nexceed the number of listed findings with `suppressed_in_source` set.\nUnset when suppressed findings aren't reported for the workspace.",
+       "type": {
+        "kind": "int"
+       },
+       "required": false,
+       "location": "body",
+       "json": "scan_suppressed_findings_count"
+      },
+      {
+       "name": "scan_vulnerability_db_update_time",
+       "go_name": "ScanVulnerabilityDbUpdateTime",
+       "doc": "When the vulnerability database the dependency scan used was built. Unset\nwhen the scan did not use one.",
+       "type": {
+        "kind": "timestamp"
+       },
+       "required": false,
+       "location": "body",
+       "json": "scan_vulnerability_db_update_time"
       },
       {
        "name": "source_code_path",
@@ -53222,6 +53747,55 @@
      "kind": "struct",
      "fields": [
       {
+       "name": "aliases",
+       "go_name": "Aliases",
+       "doc": "Other IDs of the same vulnerability (for example, the GHSA for a CVE).\nSet only for dependency findings.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "string"
+        }
+       },
+       "required": false,
+       "location": "body",
+       "json": "aliases"
+      },
+      {
+       "name": "category",
+       "go_name": "Category",
+       "doc": "The category of the finding. Unset when the category is not recognized.",
+       "type": {
+        "kind": "ref",
+        "pkg": "apps",
+        "name": "ScanFindingCategory"
+       },
+       "required": false,
+       "location": "body",
+       "json": "category"
+      },
+      {
+       "name": "cvss_score",
+       "go_name": "CvssScore",
+       "doc": "The CVSS base score, from 0 to 10. Set only for dependency findings with\na known score.",
+       "type": {
+        "kind": "float64"
+       },
+       "required": false,
+       "location": "body",
+       "json": "cvss_score"
+      },
+      {
+       "name": "cvss_vector",
+       "go_name": "CvssVector",
+       "doc": "The CVSS base vector the score was computed from, for example\n`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Set only for dependency\nfindings.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "cvss_vector"
+      },
+      {
        "name": "file_path",
        "go_name": "FilePath",
        "doc": "The app-relative path of the file the finding was reported in.",
@@ -53242,6 +53816,28 @@
        "required": false,
        "location": "body",
        "json": "finding_id"
+      },
+      {
+       "name": "fixed_version",
+       "go_name": "FixedVersion",
+       "doc": "The first version that fixes the vulnerability, when one is known. Set\nonly for dependency findings.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "fixed_version"
+      },
+      {
+       "name": "installed_version",
+       "go_name": "InstalledVersion",
+       "doc": "The version of the package the app locks. Set only for dependency\nfindings.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "installed_version"
       },
       {
        "name": "line",
@@ -53275,6 +53871,17 @@
        "required": true,
        "location": "body",
        "json": "name"
+      },
+      {
+       "name": "purl",
+       "go_name": "Purl",
+       "doc": "The package URL of the vulnerable package. Set only for dependency\nfindings.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "purl"
       },
       {
        "name": "rule_id",
@@ -53325,6 +53932,17 @@
        "required": false,
        "location": "body",
        "json": "status"
+      },
+      {
+       "name": "suppressed_in_source",
+       "go_name": "SuppressedInSource",
+       "doc": "Whether the app's source code suppresses this finding inline, for example\nwith a `# noscan` or `# nosemgrep` comment. When suppressed findings are\nreported for the workspace, they're listed with this set so that the\nsuppression is visible, and their `status` can still be updated like any\nother finding. Otherwise they aren't listed.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "suppressed_in_source"
       }
      ]
     },
@@ -56564,6 +57182,25 @@
        },
        "required": true,
        "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "ScanFindingCategory",
+     "doc": "The category of a scan finding.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "ScanFindingCategoryScanFindingCategoryCodeAnalysis",
+       "value": "SCAN_FINDING_CATEGORY_CODE_ANALYSIS"
+      },
+      {
+       "go_name": "ScanFindingCategoryScanFindingCategoryDependencies",
+       "value": "SCAN_FINDING_CATEGORY_DEPENDENCIES"
+      },
+      {
+       "go_name": "ScanFindingCategoryScanFindingCategorySecrets",
+       "value": "SCAN_FINDING_CATEGORY_SECRETS"
       }
      ]
     },
@@ -61082,7 +61719,7 @@
       {
        "name": "update_mask",
        "go_name": "UpdateMask",
-       "doc": "The fields to update; supported paths are `display_name`,\n`deployment_mode`, `target_name`, and `workspace_info`. An empty mask or\nany other path returns INVALID_PARAMETER_VALUE.",
+       "doc": "The fields to update; supported paths are `display_name`,\n`deployment_mode`, `target_name`, `workspace_info`, and\n`sibling_targets`. An empty mask or any other path returns\nINVALID_PARAMETER_VALUE.",
        "type": {
         "kind": "field_mask"
        },
@@ -78638,6 +79275,10 @@
        "value": "USE_MARKETPLACE_ASSETS"
       },
       {
+       "go_name": "PrivilegeUsePath",
+       "value": "USE_PATH"
+      },
+      {
        "go_name": "PrivilegeUseProvider",
        "value": "USE_PROVIDER"
       },
@@ -84262,7 +84903,7 @@
       {
        "name": "policy_info",
        "go_name": "PolicyInfo",
-       "doc": "Optional fields to update. This is the request body for updating a\npolicy. Use `update_mask` field to specify which fields in the request is\nto be updated. - If `update_mask` is empty or \"*\", all specified fields\nwill be updated. - If `update_mask` is specified, only the fields\nspecified in the `update_mask` will be updated. If a field is specified\nin `update_mask` and not set in the request, the field will be cleared.\nUsers can use the update mask to explicitly unset optional fields such as\n`exception_principals` and `when_condition`.",
+       "doc": "Optional fields to update. This is the request body for updating a\npolicy. Use the `update_mask` field to specify which fields in the\nrequest are updated. - If `update_mask` is unset, only the fields set in\nthe request are updated. - If `update_mask` is empty, none of the request\nis applied. - If `update_mask` is \"*\", the request must set\n`for_securable_type`, `policy_type` and `to_principals`. Fields the\nrequest leaves out keep their stored values. - If `update_mask` lists\nfields, only those fields are updated. A listed `comment`,\n`except_principals`, `when_condition` or `match_columns` that the request\nleaves out is cleared.",
        "type": {
         "kind": "ref",
         "pkg": "catalog",
@@ -103075,7 +103716,7 @@
       {
        "name": "benchmark_question_ids",
        "go_name": "BenchmarkQuestionIds",
-       "doc": "List of benchmark question IDs to evaluate. These questions must exist in\nthe specified Genie space. If none are specified, then all benchmark\nquestions are evaluated.",
+       "doc": "IDs of the benchmark questions to evaluate. When empty, every benchmark\nquestion for the Agent is evaluated.",
        "type": {
         "kind": "list",
         "elem": {
@@ -103085,6 +103726,19 @@
        "required": false,
        "location": "body",
        "json": "benchmark_question_ids"
+      },
+      {
+       "name": "execution_mode",
+       "go_name": "ExecutionMode",
+       "doc": "The mode Genie uses to answer the benchmark questions. The request is\nrejected if the requested execution mode is not available for the\nworkspace.",
+       "type": {
+        "kind": "ref",
+        "pkg": "dashboards",
+        "name": "GenieEvalExecutionMode"
+       },
+       "required": false,
+       "location": "body",
+       "json": "execution_mode"
       },
       {
        "name": "space_id",
@@ -103287,13 +103941,32 @@
      ]
     },
     {
+     "name": "GenieEvalExecutionMode",
+     "doc": "The mode Genie uses to answer the benchmark questions in an evaluation run.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "GenieEvalExecutionModeGenieEvalExecutionModeAgent",
+       "value": "GENIE_EVAL_EXECUTION_MODE_AGENT"
+      },
+      {
+       "go_name": "GenieEvalExecutionModeGenieEvalExecutionModeChat",
+       "value": "GENIE_EVAL_EXECUTION_MODE_CHAT"
+      },
+      {
+       "go_name": "GenieEvalExecutionModeGenieEvalExecutionModeFlash",
+       "value": "GENIE_EVAL_EXECUTION_MODE_FLASH"
+      }
+     ]
+    },
+    {
      "name": "GenieEvalResponse",
      "kind": "struct",
      "fields": [
       {
        "name": "response",
        "go_name": "Response",
-       "doc": "The content of this entry is the SQL statement when `response_type` is\nSQL, or Genie's text answer when it is TEXT.",
+       "doc": "The SQL statement when `response_type` is SQL, or the text answer when it\nis TEXT.",
        "type": {
         "kind": "string"
        },
@@ -103317,7 +103990,7 @@
       {
        "name": "sql_execution_result",
        "go_name": "SqlExecutionResult",
-       "doc": "Result of executing the SQL statement, only set when `response_type` is\nSQL. The value has the structure of a [Statement Execution API response].\n\n[Statement Execution API response]: https://docs.databricks.com/api/statement-execution/v1/get-statement-result",
+       "doc": "Result of running the SQL statement. Only set when `response_type` is\nSQL. Has the structure of a [Statement Execution API response].\n\n[Statement Execution API response]: https://docs.databricks.com/api/statement-execution/v1/get-statement-result",
        "type": {
         "kind": "ref",
         "pkg": "sql",
@@ -103345,13 +104018,13 @@
     },
     {
      "name": "GenieEvalResult",
-     "doc": "Shows summary information for an evaluation result. For detailed information\nincluding SQL execution results, actual/expected responses, and assessment\nscores, use GenieGetEvalResultDetails.",
+     "doc": "Summary of an evaluation result. Get the result details for its assessment\nand responses.",
      "kind": "struct",
      "fields": [
       {
        "name": "benchmark_answer",
        "go_name": "BenchmarkAnswer",
-       "doc": "Benchmark SQL statement that defines the expected answer, as it was when\nthe run started.",
+       "doc": "The benchmark SQL when the run started. Empty when the benchmark has no\nSQL answer.",
        "type": {
         "kind": "string"
        },
@@ -103373,7 +104046,7 @@
       {
        "name": "created_by_user",
        "go_name": "CreatedByUser",
-       "doc": "ID of the user who started the evaluation run.",
+       "doc": "ID of the user who started the run.",
        "type": {
         "kind": "int64"
        },
@@ -103384,7 +104057,7 @@
       {
        "name": "question",
        "go_name": "Question",
-       "doc": "Text of the benchmark question as it was when the run started. Later\nedits to the question do not change it.",
+       "doc": "The benchmark question's text when the run started.",
        "type": {
         "kind": "string"
        },
@@ -103417,7 +104090,7 @@
       {
        "name": "status",
        "go_name": "Status",
-       "doc": "Current status of this result. NOT_STARTED and RUNNING mean the question\nhas not finished. DONE means Genie answered and the response was\nassessed. EVALUATION_FAILED means Genie could not answer the question or\nthe benchmark SQL could not run. EVALUATION_CANCELLED and\nEVALUATION_TIMEOUT mean the run was cancelled or its background job\nstopped before this question finished.",
+       "doc": "Status of this result. NOT_STARTED and RUNNING mean the question has not\nfinished. DONE means Genie answered and the response was assessed.\nEVALUATION_FAILED means Genie could not answer or the benchmark SQL could\nnot run. EVALUATION_CANCELLED and EVALUATION_TIMEOUT mean the run was\ncancelled or its background job stopped before this question finished.",
        "type": {
         "kind": "ref",
         "pkg": "dashboards",
@@ -103431,13 +104104,13 @@
     },
     {
      "name": "GenieEvalResultDetails",
-     "doc": "Shows detailed information for an evaluation result.",
+     "doc": "Details of an evaluation result.",
      "kind": "struct",
      "fields": [
       {
        "name": "actual_response",
        "go_name": "ActualResponse",
-       "doc": "Genie's response to the benchmark question. A SQL entry carries the\ngenerated statement and its execution result, and a TEXT entry carries\nGenie's text answer. The list is empty when Genie produced no response.",
+       "doc": "Genie's response. In chat mode, it contains a SQL entry with the\ngenerated statement and its result and/or a TEXT entry with Genie's text\nanswer. In Agent mode and Flash, it contains a TEXT entry with Genie's\nfinal answer, or the SQL entry when there is no text answer. It is empty\nwhen Genie produced no response.",
        "type": {
         "kind": "list",
         "elem": {
@@ -103453,7 +104126,7 @@
       {
        "name": "assessment",
        "go_name": "Assessment",
-       "doc": "Outcome of comparing Genie's response with the benchmark. GOOD means the\nresults matched, BAD means they differed, and NEEDS_REVIEW means the\ncomparison was inconclusive and a person should review the result. The\nvalue is only meaningful once the result status is DONE.",
+       "doc": "Assessment of Genie's response against the expected answer: GOOD, BAD, or\nNEEDS_REVIEW when a person should review it. Only meaningful once the\nstatus is DONE.",
        "type": {
         "kind": "ref",
         "pkg": "dashboards",
@@ -103466,7 +104139,7 @@
       {
        "name": "assessment_reasons",
        "go_name": "AssessmentReasons",
-       "doc": "Reasons for the assessment score.\n\nAssessment reasons describe why a Genie response was scored as BAD.\n\nDeterministic values (compared against the ground truth result): -\nEMPTY_RESULT: Genie's generated SQL results were empty for this benchmark\nquestion. - RESULT_MISSING_ROWS: Genie's generated SQL response is\nmissing rows from the provided ground truth SQL. - RESULT_EXTRA_ROWS:\nGenie's generated SQL response has more rows than the provided ground\ntruth SQL. - RESULT_MISSING_COLUMNS: Genie's generated SQL response is\nmissing columns from the provided ground truth SQL. -\nRESULT_EXTRA_COLUMNS: Genie's generated SQL response has more columns\nthan the provided ground truth SQL. - SINGLE_CELL_DIFFERENCE: Single\nvalue result was produced but differs from ground truth result. -\nEMPTY_GOOD_SQL: The benchmark SQL returned an empty result. -\nCOLUMN_TYPE_DIFFERENCE: The values between the results match but the\ncolumn type is different.\n\nLLM judge ratings explain the factors driving BAD results: -\nLLM_JUDGE_MISSING_OR_INCORRECT_FILTER: Genie's generated SQL is missing a\nWHERE clause condition or has incorrect filter logic that\nexcludes/includes wrong data. - LLM_JUDGE_INCOMPLETE_OR_PARTIAL_OUTPUT:\nGenie's generated SQL returns only some of the requested data or columns,\nmissing parts of what the ground truth SQL returns. -\nLLM_JUDGE_MISINTERPRETATION_OF_USER_REQUEST: Genie's generated SQL\nfundamentally misunderstands what the user is asking for, addressing the\nwrong question or goal. -\nLLM_JUDGE_INSTRUCTION_COMPLIANCE_OR_MISSING_BUSINESS_LOGIC: Genie's\ngenerated SQL fails to apply specified instructions or business logic\nthat should be followed. - LLM_JUDGE_INCORRECT_METRIC_CALCULATION:\nGenie's generated SQL uses incorrect logic or makes wrong assumptions\nwhen calculating metrics. - LLM_JUDGE_INCORRECT_TABLE_OR_FIELD_USAGE:\nGenie's generated SQL references wrong tables, columns, or uses fields\nthat don't match the ground truth SQL's intent. -\nLLM_JUDGE_INCORRECT_FUNCTION_USAGE: Genie's generated SQL uses SQL\nfunctions incorrectly or inappropriately (wrong parameters, wrong\nfunction for the task, etc.). - LLM_JUDGE_MISSING_OR_INCORRECT_JOIN:\nGenie's generated SQL is missing necessary joins between tables or has\nincorrect join conditions/types that produce wrong results. -\nLLM_JUDGE_MISSING_OR_INCORRECT_AGGREGATION: Genie's generated SQL is\nmissing GROUP BY clauses or has incorrect grouping that doesn't match the\nrequested aggregation level. - LLM_JUDGE_FORMATTING_ERROR: Genie's\ngenerated SQL output has incorrect formatting, ordering (ORDER BY), or\npresentation issues that don't match expectations. - LLM_JUDGE_OTHER: LLM\njudge identified an error that doesn't fall into other categories.\n\nDeprecated LLM judge values (kept for backward compatibility, do not\nuse): - LLM_JUDGE_MISSING_JOIN (deprecated) - LLM_JUDGE_WRONG_FILTER\n(deprecated) - LLM_JUDGE_WRONG_AGGREGATION (deprecated) -\nLLM_JUDGE_WRONG_COLUMNS (deprecated) - LLM_JUDGE_SYNTAX_ERROR\n(deprecated) - LLM_JUDGE_SEMANTIC_ERROR (deprecated)",
+       "doc": "Reasons Genie's response may be incorrect.\n\nDeterministic values (compared against the ground truth result): -\nEMPTY_RESULT: Genie's generated SQL results were empty for this benchmark\nquestion. - RESULT_MISSING_ROWS: Genie's generated SQL response is\nmissing rows from the provided ground truth SQL. - RESULT_EXTRA_ROWS:\nGenie's generated SQL response has more rows than the provided ground\ntruth SQL. - RESULT_MISSING_COLUMNS: Genie's generated SQL response is\nmissing columns from the provided ground truth SQL. -\nRESULT_EXTRA_COLUMNS: Genie's generated SQL response has more columns\nthan the provided ground truth SQL. - SINGLE_CELL_DIFFERENCE: Single\nvalue result was produced but differs from ground truth result. -\nEMPTY_GOOD_SQL: The benchmark SQL returned an empty result. -\nCOLUMN_TYPE_DIFFERENCE: The values between the results match but the\ncolumn type is different.\n\nLLM judge ratings explain the factors driving BAD results: -\nLLM_JUDGE_MISSING_OR_INCORRECT_FILTER: Genie's generated SQL is missing a\nWHERE clause condition or has incorrect filter logic that\nexcludes/includes wrong data. - LLM_JUDGE_INCOMPLETE_OR_PARTIAL_OUTPUT:\nGenie's generated SQL returns only some of the requested data or columns,\nmissing parts of what the ground truth SQL returns. -\nLLM_JUDGE_MISINTERPRETATION_OF_USER_REQUEST: Genie's generated SQL\nfundamentally misunderstands what the user is asking for, addressing the\nwrong question or goal. -\nLLM_JUDGE_INSTRUCTION_COMPLIANCE_OR_MISSING_BUSINESS_LOGIC: Genie's\ngenerated SQL fails to apply specified instructions or business logic\nthat should be followed. - LLM_JUDGE_INCORRECT_METRIC_CALCULATION:\nGenie's generated SQL uses incorrect logic or makes wrong assumptions\nwhen calculating metrics. - LLM_JUDGE_INCORRECT_TABLE_OR_FIELD_USAGE:\nGenie's generated SQL references wrong tables, columns, or uses fields\nthat don't match the ground truth SQL's intent. -\nLLM_JUDGE_INCORRECT_FUNCTION_USAGE: Genie's generated SQL uses SQL\nfunctions incorrectly or inappropriately (wrong parameters, wrong\nfunction for the task, etc.). - LLM_JUDGE_MISSING_OR_INCORRECT_JOIN:\nGenie's generated SQL is missing necessary joins between tables or has\nincorrect join conditions/types that produce wrong results. -\nLLM_JUDGE_MISSING_OR_INCORRECT_AGGREGATION: Genie's generated SQL is\nmissing GROUP BY clauses or has incorrect grouping that doesn't match the\nrequested aggregation level. - LLM_JUDGE_FORMATTING_ERROR: Genie's\ngenerated SQL output has incorrect formatting, ordering (ORDER BY), or\npresentation issues that don't match expectations. - LLM_JUDGE_OTHER: LLM\njudge identified an error that doesn't fall into other categories.\n\nDeprecated LLM judge values (kept for backward compatibility, do not\nuse): - LLM_JUDGE_MISSING_JOIN (deprecated) - LLM_JUDGE_WRONG_FILTER\n(deprecated) - LLM_JUDGE_WRONG_AGGREGATION (deprecated) -\nLLM_JUDGE_WRONG_COLUMNS (deprecated) - LLM_JUDGE_SYNTAX_ERROR\n(deprecated) - LLM_JUDGE_SEMANTIC_ERROR (deprecated)",
        "type": {
         "kind": "list",
         "elem": {
@@ -103491,9 +104164,20 @@
        "json": "benchmark_question_id"
       },
       {
+       "name": "conversation_id",
+       "go_name": "ConversationId",
+       "doc": "The conversation Genie answered the question in, for reading the full\nresponse: list its messages in chat mode, or its conversation items in\nAgent mode and Flash.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "conversation_id"
+      },
+      {
        "name": "eval_run_status",
        "go_name": "EvalRunStatus",
-       "doc": "Current status of this evaluation result, not of the whole run. Once the\nstatus is DONE, the response and automatic assessment are complete. A\nuser can still change the assessment manually.",
+       "doc": "Status of this result, not of the whole run. Once DONE, the response and\nautomatic assessment are complete. In chat mode, LLM judge reasons can\nstill be added shortly after, and a user can change the assessment\nmanually.",
        "type": {
         "kind": "ref",
         "pkg": "dashboards",
@@ -103504,9 +104188,20 @@
        "json": "eval_run_status"
       },
       {
+       "name": "evaluation_note",
+       "go_name": "EvaluationNote",
+       "doc": "The benchmark's guidance for assessing a response, such as what a correct\nanswer contains. Not set when the benchmark has no evaluation note.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "evaluation_note"
+      },
+      {
        "name": "expected_response",
        "go_name": "ExpectedResponse",
-       "doc": "The expected answer from the benchmark question: one SQL entry with the\nbenchmark SQL statement and its execution result.",
+       "doc": "The benchmark's expected answer: one SQL entry with the benchmark SQL and\nits result. Empty when the benchmark has no SQL answer.",
        "type": {
         "kind": "list",
         "elem": {
@@ -103520,9 +104215,20 @@
        "json": "expected_response"
       },
       {
+       "name": "llm_judge_reasoning",
+       "go_name": "LlmJudgeReasoning",
+       "doc": "The LLM judge's explanation of its verdict. In Agent mode and Flash the\nverdict sets the assessment. In chat mode it is advisory and does not\nchange the assessment, and it can be added shortly after the result is\nDONE. A manual assessment does not change it.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "llm_judge_reasoning"
+      },
+      {
        "name": "manual_assessment",
        "go_name": "ManualAssessment",
-       "doc": "Whether a user set the assessment manually after reviewing the result. A\nmanual assessment replaces the automatic one and clears\n`assessment_reasons`.",
+       "doc": "Whether a user set the assessment manually. A manual assessment replaces\nthe automatic one and clears `assessment_reasons`.",
        "type": {
         "kind": "bool"
        },
@@ -103556,13 +104262,13 @@
     },
     {
      "name": "GenieEvalRunResponse",
-     "doc": "A benchmark evaluation run. A run asks Genie each selected benchmark question\nin a Genie space, compares every response with the benchmark SQL, and records\none evaluation result per question. Runs execute asynchronously; poll the run\nuntil its status is terminal, then list its results. All evaluation run\nmethods require CAN EDIT permission on the space. The public benchmark API\ncurrently evaluates chat-mode responses.",
+     "doc": "A benchmark evaluation run, which records one evaluation result per benchmark\nquestion. Poll the run until its status is terminal, then list its results.\nAll evaluation run methods require CAN EDIT permission on the Agent.",
      "kind": "struct",
      "fields": [
       {
        "name": "created_timestamp",
        "go_name": "CreatedTimestamp",
-       "doc": "Timestamp when the evaluation run was created (milliseconds since epoch).",
+       "doc": "Timestamp when the run was created, in milliseconds since the epoch.",
        "type": {
         "kind": "int64"
        },
@@ -103584,7 +104290,7 @@
       {
        "name": "eval_run_status",
        "go_name": "EvalRunStatus",
-       "doc": "Current status of the run, derived from the statuses of its results.\nUnless a result has timed out or the run has been cancelled, the run is\nRUNNING while any question has not finished. It is DONE once every\nquestion has finished, whether it was scored or failed.\nEVALUATION_CANCELLED means the run was cancelled before all questions\nfinished, and EVALUATION_TIMEOUT means the background evaluation job\nstopped before they did. DONE, EVALUATION_CANCELLED and\nEVALUATION_TIMEOUT are terminal run statuses. NOT_STARTED and\nEVALUATION_FAILED appear only on individual results.",
+       "doc": "Status of the run, derived from its results. The run is RUNNING while any\nquestion has not finished, and DONE once every question has finished,\nwhether it was assessed or failed. EVALUATION_CANCELLED means the run was\ncancelled, and EVALUATION_TIMEOUT means its background job stopped,\nbefore every question finished. DONE, EVALUATION_CANCELLED and\nEVALUATION_TIMEOUT are terminal. NOT_STARTED and EVALUATION_FAILED appear\nonly on results.",
        "type": {
         "kind": "ref",
         "pkg": "dashboards",
@@ -103595,9 +104301,22 @@
        "json": "eval_run_status"
       },
       {
+       "name": "execution_mode",
+       "go_name": "ExecutionMode",
+       "doc": "The mode Genie used to answer the benchmark questions.",
+       "type": {
+        "kind": "ref",
+        "pkg": "dashboards",
+        "name": "GenieEvalExecutionMode"
+       },
+       "required": false,
+       "location": "body",
+       "json": "execution_mode"
+      },
+      {
        "name": "last_updated_timestamp",
        "go_name": "LastUpdatedTimestamp",
-       "doc": "Timestamp when the evaluation run was last updated (milliseconds since\nepoch).",
+       "doc": "Timestamp when the run was last updated, in milliseconds since the epoch.",
        "type": {
         "kind": "int64"
        },
@@ -103619,7 +104338,7 @@
       {
        "name": "num_done",
        "go_name": "NumDone",
-       "doc": "Number of questions that have finished, either scored (DONE) or failed\n(EVALUATION_FAILED). Cancelled and timed-out questions are not counted.",
+       "doc": "Number of finished questions, whether assessed (DONE) or failed\n(EVALUATION_FAILED). Cancelled and timed-out questions are not counted.",
        "type": {
         "kind": "int64"
        },
@@ -103630,7 +104349,7 @@
       {
        "name": "num_needs_review",
        "go_name": "NumNeedsReview",
-       "doc": "Number of finished questions whose result is assessed NEEDS_REVIEW and\nhas not been reviewed manually yet.",
+       "doc": "Number of finished questions assessed NEEDS_REVIEW and not yet reviewed\nmanually.",
        "type": {
         "kind": "int64"
        },
@@ -103641,7 +104360,7 @@
       {
        "name": "num_questions",
        "go_name": "NumQuestions",
-       "doc": "Total number of questions in the evaluation run.",
+       "doc": "Number of questions in the run.",
        "type": {
         "kind": "int64"
        },
@@ -103652,7 +104371,7 @@
       {
        "name": "run_by_user",
        "go_name": "RunByUser",
-       "doc": "User ID who initiated the evaluation run.",
+       "doc": "ID of the user who started the run.",
        "type": {
         "kind": "int64"
        },
@@ -104487,7 +105206,7 @@
       {
        "name": "page_size",
        "go_name": "PageSize",
-       "doc": "Maximum number of eval results to return per page.",
+       "doc": "Maximum number of results to return per page.",
        "type": {
         "kind": "int"
        },
@@ -104525,7 +105244,7 @@
       {
        "name": "eval_results",
        "go_name": "EvalResults",
-       "doc": "List of evaluation results for the specified run.",
+       "doc": "The run's evaluation results.",
        "type": {
         "kind": "list",
         "elem": {
@@ -105636,6 +106355,20 @@
        "required": false,
        "location": "query",
        "query": "external_viewer_id"
+      },
+      {
+       "name": "serving_endpoint_ids",
+       "go_name": "ServingEndpointIds",
+       "doc": "IDs of the serving endpoints that the dashboard's datasets query, such as\nthrough `ai_query`. For each ID, the response's `authorization_details`\ninclude a grant that lets the minted token query that endpoint. Only\ndashboards published with individual data permissions need this field.\nDashboards published with shared data permissions query endpoints with\nthe publisher's credentials, so omit this field for those dashboards.\n\nEach ID is the 32-character `id` field returned by `GET\n/api/2.0/serving-endpoints/{name}`. Foundation Model API endpoints don't\nhave an ID and don't need to be listed. Repeat the query parameter once\nper ID. Duplicate IDs count once, and at most 10 distinct IDs are\nallowed.\n\nThe service principal that mints the token must have `CAN_QUERY` on every\nlisted endpoint, or the OAuth token request fails. Set this field from\nyour server's configuration, not from viewer input.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "string"
+        }
+       },
+       "required": false,
+       "location": "query",
+       "query": "serving_endpoint_ids"
       }
      ]
     },
@@ -105646,7 +106379,7 @@
       {
        "name": "authorization_details",
        "go_name": "AuthorizationDetails",
-       "doc": "Authorization constraints that restrict the minted token to viewing the\npublished dashboard. Pass them to the OAuth token endpoint serialized as\na JSON array.",
+       "doc": "Authorization constraints that restrict the minted token to viewing the\npublished dashboard and querying the serving endpoints listed in\n`serving_endpoint_ids`. Pass them to the OAuth token endpoint serialized\nas a JSON array.",
        "type": {
         "kind": "list",
         "elem": {
@@ -127668,6 +128401,7 @@
       {
        "name": "access_type",
        "go_name": "AccessType",
+       "doc": "Whether access is direct or inherited through a group.",
        "type": {
         "kind": "ref",
         "pkg": "iamv2",
@@ -127729,6 +128463,7 @@
       {
        "name": "principal_type",
        "go_name": "PrincipalType",
+       "doc": "Whether the principal is a user, service principal, or group.",
        "type": {
         "kind": "ref",
         "pkg": "iamv2",
@@ -127963,6 +128698,7 @@
       {
        "name": "principal_type",
        "go_name": "PrincipalType",
+       "doc": "Whether the principal is a user, service principal, or group.",
        "type": {
         "kind": "ref",
         "pkg": "iamv2",
@@ -129864,6 +130600,17 @@
      "name": "Compute",
      "kind": "struct",
      "fields": [
+      {
+       "name": "accelerator_pool_id",
+       "go_name": "AcceleratorPoolId",
+       "doc": "ID of the GPU Pool to run on, `AUTO` to let AI Runtime pick an accessible\npool for the accelerator type, or `ON_DEMAND` for on-demand capacity.\nRequires `hardware_accelerator`; a named pool must be accessible in the\nworkspace and support that accelerator type. An invalid or inaccessible\npool, or `AUTO` with no usable pool, fails the run rather than falling\nback to on-demand capacity. When omitted, the notebook's or workspace's\nGPU pool setting applies.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "accelerator_pool_id"
+      },
       {
        "name": "hardware_accelerator",
        "go_name": "HardwareAccelerator",
@@ -132288,6 +133035,96 @@
        "required": false,
        "location": "body",
        "json": "sparse_checkout"
+      }
+     ]
+    },
+    {
+     "name": "IncrementalRefreshConfig",
+     "doc": "Configuration for Power BI incremental refresh applied to all IMPORT mode\ntables. When set, IMPORT tables with incremental_refresh_datetime_column will\nuse date-based partitioning for incremental imports instead of full\nrefreshes. The refresh windows and mode are shared across all tables; the\npartition column is specified per-table on PowerBiTable.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "archive_window_granularity",
+       "go_name": "ArchiveWindowGranularity",
+       "doc": "Granularity for the archive window. Default: MONTH",
+       "type": {
+        "kind": "ref",
+        "pkg": "jobs",
+        "name": "RefreshGranularity"
+       },
+       "required": false,
+       "location": "body",
+       "json": "archive_window_granularity"
+      },
+      {
+       "name": "archive_window_periods",
+       "go_name": "ArchiveWindowPeriods",
+       "doc": "Number of periods in the archive window (total data retained). Must be\ngreater than the refresh window when using the same granularity. Default:\n3 (with YEAR granularity = 3 years)",
+       "type": {
+        "kind": "int"
+       },
+       "required": false,
+       "location": "body",
+       "json": "archive_window_periods"
+      },
+      {
+       "name": "detect_data_changes",
+       "go_name": "DetectDataChanges",
+       "doc": "If true, Power BI will check whether data has changed in each partition\nbefore reimporting. Partitions with unchanged data are skipped, reducing\nrefresh cost further. Uses MAX(datetime_column) as the change detector.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "detect_data_changes"
+      },
+      {
+       "name": "mode",
+       "go_name": "Mode",
+       "doc": "The refresh policy mode. Hybrid adds a real-time DirectQuery partition\nfor the most recent data; Import uses only batch-imported partitions.\nDefault: HYBRID",
+       "type": {
+        "kind": "ref",
+        "pkg": "jobs",
+        "name": "RefreshPolicyMode"
+       },
+       "required": false,
+       "location": "body",
+       "json": "mode"
+      },
+      {
+       "name": "only_refresh_complete_periods",
+       "go_name": "OnlyRefreshCompletePeriods",
+       "doc": "If true, only refresh complete periods (e.g., skip today's partial data).",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "only_refresh_complete_periods"
+      },
+      {
+       "name": "refresh_window_granularity",
+       "go_name": "RefreshWindowGranularity",
+       "doc": "Granularity for the refresh window. Default: DAY",
+       "type": {
+        "kind": "ref",
+        "pkg": "jobs",
+        "name": "RefreshGranularity"
+       },
+       "required": false,
+       "location": "body",
+       "json": "refresh_window_granularity"
+      },
+      {
+       "name": "refresh_window_periods",
+       "go_name": "RefreshWindowPeriods",
+       "doc": "Number of periods in the rolling refresh window. Partitions within this\nwindow are re-imported on each refresh. Default: 1",
+       "type": {
+        "kind": "int"
+       },
+       "required": false,
+       "location": "body",
+       "json": "refresh_window_periods"
       }
      ]
     },
@@ -134811,6 +135648,10 @@
      "kind": "enum",
      "values": [
       {
+       "go_name": "PerformanceTargetCostOptimized",
+       "value": "COST_OPTIMIZED"
+      },
+      {
        "go_name": "PerformanceTargetPerformanceOptimized",
        "value": "PERFORMANCE_OPTIMIZED"
       },
@@ -135141,6 +135982,28 @@
        "json": "catalog"
       },
       {
+       "name": "detect_data_changes_column",
+       "go_name": "DetectDataChangesColumn",
+       "doc": "The column used for Power BI's \"detect data changes\" polling expression\non this table. When the task's\nIncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates\nMAX(this_column) per partition and skips partitions whose value hasn't\nchanged since the previous refresh. Falls back to\nincremental_refresh_datetime_column when unset, which is fine for the\ncommon case where the partition column is also a good change-detection\nsignal. Set this explicitly when you want to partition on one column\n(e.g., event_date) but detect changes on another (e.g.,\nlast_modified_at).",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "detect_data_changes_column"
+      },
+      {
+       "name": "incremental_refresh_datetime_column",
+       "go_name": "IncrementalRefreshDatetimeColumn",
+       "doc": "The datetime column used for incremental refresh partitioning on this\ntable. e.g., \"order_date\", \"updated_at\" Only applicable when the task has\nincremental_refresh_config set and this table uses IMPORT storage mode.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "incremental_refresh_datetime_column"
+      },
+      {
        "name": "name",
        "go_name": "Name",
        "doc": "The table name in Databricks",
@@ -135191,6 +136054,19 @@
        "required": false,
        "location": "body",
        "json": "connection_resource_name"
+      },
+      {
+       "name": "incremental_refresh_config",
+       "go_name": "IncrementalRefreshConfig",
+       "doc": "Incremental refresh policy applied to all IMPORT mode tables in the\nmodel. Windows and mode are shared; partition columns are set per-table\non PowerBiTable.",
+       "type": {
+        "kind": "ref",
+        "pkg": "jobs",
+        "name": "IncrementalRefreshConfig"
+       },
+       "required": false,
+       "location": "body",
+       "json": "incremental_refresh_config"
       },
       {
        "name": "power_bi_model",
@@ -135465,6 +136341,44 @@
        "required": true,
        "location": "body",
        "json": "enabled"
+      }
+     ]
+    },
+    {
+     "name": "RefreshGranularity",
+     "doc": "Granularity for incremental refresh windows.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "RefreshGranularityRefreshGranularityDay",
+       "value": "REFRESH_GRANULARITY_DAY"
+      },
+      {
+       "go_name": "RefreshGranularityRefreshGranularityMonth",
+       "value": "REFRESH_GRANULARITY_MONTH"
+      },
+      {
+       "go_name": "RefreshGranularityRefreshGranularityQuarter",
+       "value": "REFRESH_GRANULARITY_QUARTER"
+      },
+      {
+       "go_name": "RefreshGranularityRefreshGranularityYear",
+       "value": "REFRESH_GRANULARITY_YEAR"
+      }
+     ]
+    },
+    {
+     "name": "RefreshPolicyMode",
+     "doc": "The refresh policy mode for incremental refresh.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "RefreshPolicyModeRefreshPolicyModeHybrid",
+       "value": "REFRESH_POLICY_MODE_HYBRID"
+      },
+      {
+       "go_name": "RefreshPolicyModeRefreshPolicyModeImportOnly",
+       "value": "REFRESH_POLICY_MODE_IMPORT_ONLY"
       }
      ]
     },
@@ -135762,7 +136676,7 @@
       {
        "name": "run_id",
        "go_name": "RunId",
-       "doc": "The job run ID of the run to repair. The run must not be in progress.",
+       "doc": "The job run ID of the run to repair. The run must be running or\nterminated; on a running run, only finished tasks can be repaired.",
        "type": {
         "kind": "int64"
        },
@@ -142678,6 +143592,494 @@
     }
    ]
   },
+  "knowledge": {
+   "name": "knowledge",
+   "types": [
+    {
+     "name": "AssetLink",
+     "doc": "A reference or provenance link from a page to an asset. Links are immutable;\nto change the target, delete and re-create the link.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "asset_id",
+       "go_name": "AssetId",
+       "doc": "Target identifier within `asset_scope_id`. Required on create. The\naccepted format depends on `asset_type`; see the identifier rules on each\nAssetType. For Databricks assets, pass the bare identifier rather than a\nresource name such as `pages/{page_id}` or `queries/{query_id}`. External\nassets use the full URL. Create and Get return table FQNs, app UUIDs,\nquery UUIDs, and native Genie space IDs.",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "body",
+       "json": "asset_id"
+      },
+      {
+       "name": "asset_scope_id",
+       "go_name": "AssetScopeId",
+       "doc": "Containing scope of the asset. Required on create for every asset type: -\nUC table: metastore UUID. - Workspace asset: decimal workspace ID string.\n- Account page or external URL: the calling account UUID. Pass the bare\nID, without a resource-name prefix. Query and Genie links, dashboard UUID\ninputs, and app-name inputs require this scope to match the caller's\nworkspace.",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "body",
+       "json": "asset_scope_id"
+      },
+      {
+       "name": "asset_type",
+       "go_name": "AssetType",
+       "doc": "Kind of asset this link points to. Required on create;\n`ASSET_TYPE_UNSPECIFIED` is not a valid target type.",
+       "type": {
+        "kind": "ref",
+        "pkg": "knowledge",
+        "name": "AssetType"
+       },
+       "required": true,
+       "location": "body",
+       "json": "asset_type"
+      },
+      {
+       "name": "create_time",
+       "go_name": "CreateTime",
+       "doc": "Server-assigned creation time, formatted as an RFC 3339 timestamp in\nJSON.",
+       "type": {
+        "kind": "timestamp"
+       },
+       "required": false,
+       "location": "body",
+       "json": "create_time"
+      },
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name of the link. Server-assigned on create, immutable\nthereafter. Format:\n`pages/{page_id}/asset-link-categories/{category}/asset-links/{link_id}`,\nwhere `category` is `SOURCE` or `RELATED_ASSETS` and `link_id` is a\nserver-generated UUID. Omit on create; use the returned name for\nGet/Delete.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "name"
+      }
+     ]
+    },
+    {
+     "name": "AssetType",
+     "doc": "Kind of asset an AssetLink points to.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "AssetTypeAssetTypeAccountPage",
+       "value": "ASSET_TYPE_ACCOUNT_PAGE"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeAccountUser",
+       "value": "ASSET_TYPE_ACCOUNT_USER"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeExternalUrl",
+       "value": "ASSET_TYPE_EXTERNAL_URL"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeUcTable",
+       "value": "ASSET_TYPE_UC_TABLE"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeWorkspaceApp",
+       "value": "ASSET_TYPE_WORKSPACE_APP"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeWorkspaceDashboard",
+       "value": "ASSET_TYPE_WORKSPACE_DASHBOARD"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeWorkspaceDbsqlQuery",
+       "value": "ASSET_TYPE_WORKSPACE_DBSQL_QUERY"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeWorkspaceGenieAgent",
+       "value": "ASSET_TYPE_WORKSPACE_GENIE_AGENT"
+      },
+      {
+       "go_name": "AssetTypeAssetTypeWorkspaceNotebook",
+       "value": "ASSET_TYPE_WORKSPACE_NOTEBOOK"
+      }
+     ]
+    },
+    {
+     "name": "CreateAssetLinkRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "asset_link",
+       "go_name": "AssetLink",
+       "doc": "The link to create. `asset_type`, `asset_scope_id`, and `asset_id` are\nrequired. The server assigns `name` and `create_time`; the path supplies\nthe page and category. A duplicate target in that category returns the\nexisting link.",
+       "type": {
+        "kind": "ref",
+        "pkg": "knowledge",
+        "name": "AssetLink"
+       },
+       "required": true,
+       "location": "body",
+       "json": "asset_link"
+      },
+      {
+       "name": "parent",
+       "go_name": "Parent",
+       "doc": "Category collection on the page in which to create the link. Format:\n`pages/{page_id}/asset-link-categories/{category}`, where `{category}` is\na `LinkCategory` value (`SOURCE` or `RELATED_ASSETS`).",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "CreatePageRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "page",
+       "go_name": "Page",
+       "doc": "The page to create. `domain` and `display_name` are required; the server\nassigns `name`, `create_time`, and `update_time`. Other fields follow the\ndefaults and format requirements documented on Page.",
+       "type": {
+        "kind": "ref",
+        "pkg": "knowledge",
+        "name": "Page"
+       },
+       "required": true,
+       "location": "body",
+       "json": "page"
+      },
+      {
+       "name": "request_id",
+       "go_name": "RequestId",
+       "doc": "Optional UUIDv4 scoped to the account and caller. Retries return the\ncurrent page without applying retry payload changes. Every retry must\npass request validation and current create permissions, plus view\npermission on the returned page. Deletion releases the token; later\nretries may create a new page.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "query",
+       "query": "request_id"
+      }
+     ]
+    },
+    {
+     "name": "DeleteAssetLinkRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name of the link to delete. Format:\n`pages/{page_id}/asset-link-categories/{category}/asset-links/{link_id}`",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "DeletePageRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name of the page to delete. Format: `pages/{page_id}`",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "GetAssetLinkRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name of the link to retrieve. Format:\n`pages/{page_id}/asset-link-categories/{category}/asset-links/{link_id}`",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "GetPageRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name of the page to retrieve. Format: `pages/{page_id}`",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      }
+     ]
+    },
+    {
+     "name": "ListPagesRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "filter",
+       "go_name": "Filter",
+       "doc": "Filter clauses with double-quoted values, joined by uppercase `AND`. Each\nfield may appear once: - `domain = \"domains/{domain_id}\"` includes that\ndomain and its subdomains. - `state = \"DRAFT\"` or `state = \"PUBLISHED\"`\nmatches that state exactly. For example: `domain = \"domains/{domain_id}\"\nAND state = \"PUBLISHED\"`. Other fields and operators are not supported.\nAn omitted or blank filter lists visible pages across the account,\nsubject to ListPages permissions.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "query",
+       "query": "filter"
+      },
+      {
+       "name": "page_size",
+       "go_name": "PageSize",
+       "doc": "Maximum number of pages to return, from 1 to 100. Defaults to 50 when\nomitted. The server may return fewer.",
+       "type": {
+        "kind": "int"
+       },
+       "required": false,
+       "location": "query",
+       "query": "page_size"
+      },
+      {
+       "name": "page_token",
+       "go_name": "PageToken",
+       "doc": "Opaque `next_page_token` from a previous ListPages response. Omit on the\nfirst request; pass it unchanged and keep the same filter when\ncontinuing.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "query",
+       "query": "page_token"
+      }
+     ]
+    },
+    {
+     "name": "ListPagesResponse",
+     "doc": "Response for ListPages.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "next_page_token",
+       "go_name": "NextPageToken",
+       "doc": "Opaque continuation token. Pass as `page_token` to continue, even if this\nresponse contains fewer than `page_size` pages or no pages. An absent or\nempty token means there are no more results.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "next_page_token"
+      },
+      {
+       "name": "pages",
+       "go_name": "Pages",
+       "doc": "The requested pages. Each page includes only `name`, `display_name`,\n`domain`, `state`, and `update_time`. Use GetPage for the full resource.\nThe list can be empty even when `next_page_token` is present.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "ref",
+         "pkg": "knowledge",
+         "name": "Page"
+        }
+       },
+       "required": false,
+       "location": "body",
+       "json": "pages"
+      }
+     ]
+    },
+    {
+     "name": "Page",
+     "doc": "A knowledge page: a domain-scoped governance document describing a concept or\nterm in the account.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "body",
+       "go_name": "Body",
+       "doc": "Page body as Markdown text. An update replaces the entire body when\n`body` is selected by `update_mask`.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "body"
+      },
+      {
+       "name": "create_time",
+       "go_name": "CreateTime",
+       "doc": "Server-assigned creation time, formatted as an RFC 3339 timestamp in\nJSON.",
+       "type": {
+        "kind": "timestamp"
+       },
+       "required": false,
+       "location": "body",
+       "json": "create_time"
+      },
+      {
+       "name": "description",
+       "go_name": "Description",
+       "doc": "Short description of the page. An update replaces the description when\n`description` is selected by `update_mask`.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "description"
+      },
+      {
+       "name": "display_name",
+       "go_name": "DisplayName",
+       "doc": "Human-readable title, 1 to 200 characters. Required on create and when\nselected by `update_mask`. Published titles must be unique within the\ndomain.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "display_name"
+      },
+      {
+       "name": "domain",
+       "go_name": "Domain",
+       "doc": "Resource name of the domain this page belongs to; format\n`domains/{domain_id}`. Required on create and when selected by\n`update_mask`. Use the full resource name rather than a bare domain ID.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "domain"
+      },
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name in the form `pages/{page_id}`, where `page_id` is a\nserver-generated UUID. Omit on create; required to identify the page on\nupdate. Get and Delete also address pages by this full resource name.",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "name"
+      },
+      {
+       "name": "owner_ids",
+       "go_name": "OwnerIds",
+       "doc": "Decimal principal ID strings for the page's single owner: a user, group,\nor service principal. Use principal IDs rather than email addresses or\nservice-principal application UUIDs. On create, an omitted or empty list\ndefaults to the caller; at most one ID may be supplied. An update\nselecting `owner_ids` in `update_mask` must supply exactly one ID to\nreplace the owner.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "string"
+        }
+       },
+       "required": false,
+       "location": "body",
+       "json": "owner_ids"
+      },
+      {
+       "name": "state",
+       "go_name": "State",
+       "doc": "Lifecycle state. Omitting it on create defaults to `DRAFT`. Set\n`PUBLISHED` to publish or `DRAFT` to unpublish. An update selecting\n`state` in `update_mask` must explicitly supply `DRAFT` or `PUBLISHED`.",
+       "type": {
+        "kind": "ref",
+        "pkg": "knowledge",
+        "name": "State"
+       },
+       "required": false,
+       "location": "body",
+       "json": "state"
+      },
+      {
+       "name": "synonyms",
+       "go_name": "Synonyms",
+       "doc": "Alternate names or abbreviations. Accepts at most 50 entries, each 1 to\n200 characters. Values are trimmed, deduplicated, and sorted. An update\nreplaces the entire list when `synonyms` is selected by `update_mask`; an\nempty list clears it.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "string"
+        }
+       },
+       "required": false,
+       "location": "body",
+       "json": "synonyms"
+      },
+      {
+       "name": "update_time",
+       "go_name": "UpdateTime",
+       "doc": "Server-assigned last-update time, formatted as an RFC 3339 timestamp in\nJSON.",
+       "type": {
+        "kind": "timestamp"
+       },
+       "required": false,
+       "location": "body",
+       "json": "update_time"
+      }
+     ]
+    },
+    {
+     "name": "State",
+     "doc": "Lifecycle state of a Page.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "StateDraft",
+       "value": "DRAFT"
+      },
+      {
+       "go_name": "StatePublished",
+       "value": "PUBLISHED"
+      }
+     ]
+    },
+    {
+     "name": "UpdatePageRequest",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Resource name in the form `pages/{page_id}`, where `page_id` is a\nserver-generated UUID. Omit on create; required to identify the page on\nupdate. Get and Delete also address pages by this full resource name.",
+       "type": {
+        "kind": "string"
+       },
+       "required": true,
+       "location": "path"
+      },
+      {
+       "name": "page",
+       "go_name": "Page",
+       "doc": "The page to update. `name` is required in the form `pages/{page_id}`.\nOnly fields selected by `update_mask` are written.",
+       "type": {
+        "kind": "ref",
+        "pkg": "knowledge",
+        "name": "Page"
+       },
+       "required": true,
+       "location": "body",
+       "json": "page"
+      },
+      {
+       "name": "update_mask",
+       "go_name": "UpdateMask",
+       "doc": "Nonempty set of Page fields to update. Supported paths are `domain`,\n`display_name`, `body`, `synonyms`, `description`, `state`, and\n`owner_ids`, without a `page.` prefix. Wildcards and server-assigned\nfields are not supported. In REST requests, pass a comma-separated query\nparameter, for example `update_mask=display_name,body`. There is no\nimplicit update of all fields.",
+       "type": {
+        "kind": "field_mask"
+       },
+       "required": true,
+       "location": "query",
+       "query": "update_mask"
+      }
+     ]
+    }
+   ]
+  },
   "knowledgeassistants": {
    "name": "knowledgeassistants",
    "types": [
@@ -144236,7 +145638,7 @@
       {
        "name": "queue_url",
        "go_name": "QueueUrl",
-       "doc": "URL of a customer-managed Amazon SQS queue that receives file-arrival\nnotifications. Set it to discover new files through the queue. If unset,\nnew files are discovered through the file events of the source's Unity\nCatalog external location when it has them configured, and by directory\nlisting otherwise. A datasource that sets `update_mode` can't set this\nfield; one that reads content appended to files it has already ingested\nuses directory listing, since appends raise no file events. Cannot be\nchanged after creation.",
+       "doc": "URL of a customer-managed Amazon SQS queue that receives file-arrival\nnotifications. Set it to discover new files through the queue. If unset,\nnew files are discovered through the file events of the source's Unity\nCatalog external location when it has them configured, and by directory\nlisting otherwise. Cannot be changed after creation.",
        "type": {
         "kind": "string"
        },
@@ -144247,7 +145649,7 @@
       {
        "name": "raw_table",
        "go_name": "RawTable",
-       "doc": "Table that stores the raw data before parsers schematize it. Every Auto\nLoader datasource writes its raw rows to this table before any parser\nreads them. The table must be in the datasource's catalog and schema; an\nomitted `catalog_name` or `schema_name` defaults to them. Cannot be\nchanged after creation. Reads return the value as supplied; the table the\ndata is written to is reported in `effective_raw_table`.",
+       "doc": "Table that stores the raw data before parsers schematize it. Lakewatch\nmanages this table. Do not write to it or alter it. When\n`status.ingestion_pipeline` is set, this is the pipeline's streaming\ntable. Every Auto Loader datasource writes its raw rows to this table\nbefore any parser reads them. The table must be in the datasource's\ncatalog and schema; an omitted `catalog_name` or `schema_name` defaults\nto them. Cannot be changed after creation. Reads return the value as\nsupplied; the table the data is written to is reported in\n`effective_raw_table`.",
        "type": {
         "kind": "ref",
         "pkg": "lakewatch",
@@ -145369,6 +146771,32 @@
        "json": "effective_datasource_name"
       },
       {
+       "name": "effective_event_recovery_queue",
+       "go_name": "EffectiveEventRecoveryQueue",
+       "doc": "Whether event recovery is in effect, and the table that retains the\nrecords the datasource cannot parse or match.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "EffectiveEventRecoveryQueue"
+       },
+       "required": false,
+       "location": "body",
+       "json": "effective_event_recovery_queue"
+      },
+      {
+       "name": "effective_health_checks",
+       "go_name": "EffectiveHealthChecks",
+       "doc": "The health check settings in effect for the datasource: the settings in\n`health_checks`, with the default filled in for each value left unset.\nReturned only while the no-data check is available in the workspace, and\nomitted otherwise. A check that is off is still returned, with `enabled`\nfalse.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "DatasourceEffectiveHealthChecks"
+       },
+       "required": false,
+       "location": "body",
+       "json": "effective_health_checks"
+      },
+      {
        "name": "effective_run_as_principal",
        "go_name": "EffectiveRunAsPrincipal",
        "doc": "The identity the datasource runs as: the resolved `run_as_principal`, or\nthe requester's identity if `run_as_principal` was omitted on create or\ncleared on update. Given as a user email or service principal application\nID, or as the numeric principal ID if the identity can no longer be\nresolved. Populated on get, create, and update responses; list responses\nomit it.",
@@ -145402,6 +146830,19 @@
        "json": "etag"
       },
       {
+       "name": "event_recovery_queue",
+       "go_name": "EventRecoveryQueue",
+       "doc": "Event recovery settings, returned exactly as supplied, including an\nomitted or empty stanza. The settings in effect are reported in\n`effective_event_recovery_queue`.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "EventRecoveryQueue"
+       },
+       "required": false,
+       "location": "body",
+       "json": "event_recovery_queue"
+      },
+      {
        "name": "existing_table",
        "go_name": "ExistingTable",
        "type": {
@@ -145412,6 +146853,19 @@
        "required": false,
        "location": "body",
        "json": "existing_table"
+      },
+      {
+       "name": "health_checks",
+       "go_name": "HealthChecks",
+       "doc": "Health check settings for the datasource, returned exactly as supplied.\nOnly `no_data_check` is available. A value left unset keeps its default,\nand `effective_health_checks` reports the settings in effect. A request\nthat changes `no_data_check` while the no-data check is not available in\nthe workspace is rejected. When the datasource is managed by Terraform,\nan apply whose configuration has no `health_checks` block resets the\nno-data check to its defaults, replacing settings made in the UI.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "DatasourceHealth"
+       },
+       "required": false,
+       "location": "body",
+       "json": "health_checks"
       },
       {
        "name": "name",
@@ -145582,7 +147036,7 @@
       {
        "name": "default_compute_mode",
        "go_name": "DefaultComputeMode",
-       "doc": "Default compute mode applied to datasource ingestion jobs when the\nindividual datasource doesn't override it. v1\n`datasources.defaultComputeMode`.",
+       "doc": "Default compute mode applied to datasource ingestion jobs when the\nindividual datasource doesn't override it.",
        "type": {
         "kind": "ref",
         "pkg": "lakewatch",
@@ -145671,6 +147125,104 @@
      ]
     },
     {
+     "name": "DatasourceEffectiveHealthChecks",
+     "doc": "The health check settings in effect for a datasource.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "no_data_check",
+       "go_name": "NoDataCheck",
+       "doc": "The no-data check settings in effect, with defaults filled in for any\nvalue `health_checks.no_data_check` leaves unset.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "DatasourceEffectiveNoDataCheck"
+       },
+       "required": false,
+       "location": "body",
+       "json": "no_data_check"
+      }
+     ]
+    },
+    {
+     "name": "DatasourceEffectiveNoDataCheck",
+     "doc": "The no-data check settings in effect for the datasource: the requested\nsettings, with the default filled in for each value left unset.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "enabled",
+       "go_name": "Enabled",
+       "doc": "Whether the check is on for the datasource. False when the check was\nturned off, is off by default for the datasource, or is not supported by\nit. It reports the settings in effect, not whether a check is running\nright now.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "enabled"
+      },
+      {
+       "name": "threshold",
+       "go_name": "Threshold",
+       "doc": "How long the datasource can go without new data before the check reports\nit: the requested `health_checks.no_data_check.threshold`, or 24 hours if\nnone was requested. Always a whole number of hours.",
+       "type": {
+        "kind": "duration"
+       },
+       "required": false,
+       "location": "body",
+       "json": "threshold"
+      }
+     ]
+    },
+    {
+     "name": "DatasourceHealth",
+     "doc": "Health check settings for a datasource. Only the no-data check, configured in\n`no_data_check`, is available.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "no_data_check",
+       "go_name": "NoDataCheck",
+       "doc": "The requested no-data check settings, returned exactly as supplied. A\nvalue left unset uses the default that\n`effective_health_checks.no_data_check` reports.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "DatasourceHealthNoDataCheck"
+       },
+       "required": false,
+       "location": "body",
+       "json": "no_data_check"
+      }
+     ]
+    },
+    {
+     "name": "DatasourceHealthNoDataCheck",
+     "doc": "Settings for the no-data check. The check runs every hour. It raises a\ncritical system error when the datasource has received no new data for longer\nthan `threshold`, and a medium system error when the check cannot run, for\nexample because it cannot read the datasource's tables. Returned exactly as\nsupplied; the settings in effect are reported in\n`effective_health_checks.no_data_check`.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "enabled",
+       "go_name": "Enabled",
+       "doc": "Whether the check runs. If unset, the datasource keeps its default: on\nfor a supported datasource created after the check became available in\nits workspace, and off otherwise. Setting it to `true` on a datasource\nthe check does not support is rejected.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "enabled"
+      },
+      {
+       "name": "threshold",
+       "go_name": "Threshold",
+       "doc": "How long the datasource can go without new data before the check reports\nit, measured from the later of the last data received and the\ndatasource's creation. Must be a whole number of hours from 1 to 720 (30\ndays), inclusive; any other value, including one with minutes or seconds,\nis rejected. If unset, the threshold is 24 hours. The check reports at\nits first hourly run after the threshold passes.",
+       "type": {
+        "kind": "duration"
+       },
+       "required": false,
+       "location": "body",
+       "json": "threshold"
+      }
+     ]
+    },
+    {
      "name": "DatasourceStatus",
      "doc": "Read-only runtime status of a datasource, with the status of each job and\npipeline that runs it.",
      "kind": "struct",
@@ -145678,7 +147230,7 @@
       {
        "name": "ingestion_job",
        "go_name": "IngestionJob",
-       "doc": "Status of the datasource's ingestion job.",
+       "doc": "Status of the datasource's ingestion job. It can be a `SYSTEM_MANAGED`\nJob. In that case, the datasource's creator and the identity it runs as\n(`effective_run_as_principal`) have view-only access, and the default\nJobs list doesn't show it. Lakewatch can replace this Job, so its\n`job_id` can change.",
        "type": {
         "kind": "ref",
         "pkg": "lakewatch",
@@ -145691,7 +147243,7 @@
       {
        "name": "ingestion_pipeline",
        "go_name": "IngestionPipeline",
-       "doc": "Status of the managed ingestion pipeline. Populated only when\n`unity_catalog_connection` is set, with `pipeline_id` identifying the\npipeline.",
+       "doc": "Recorded status of the pipeline that runs the datasource, set once that\npipeline exists. `pipeline_id` identifies it, and `lifecycle_state` and\n`run_state` report its state. `run_state` can be the state of the Job run\nthat starts the pipeline, so it can be `FAILED` for a run that failed\nbefore any pipeline update started.",
        "type": {
         "kind": "ref",
         "pkg": "lakewatch",
@@ -145782,6 +147334,37 @@
      ]
     },
     {
+     "name": "EffectiveEventRecoveryQueue",
+     "doc": "Event recovery settings currently in effect for a datasource.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "enabled",
+       "go_name": "Enabled",
+       "doc": "Whether event recovery is in effect for the datasource. False when event\nrecovery is turned off or off by default for the datasource, or when the\ndatasource does not support it. True for a datasource with no parsers\neven when it retains nothing, as described for\n`EventRecoveryQueue.enabled`.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "enabled"
+      },
+      {
+       "name": "table",
+       "go_name": "Table",
+       "doc": "Recovery table, assigned when event recovery is first enabled. The table\nand its records are retained when event recovery is disabled or the\ndatasource is deleted. Turning event recovery on again writes to this\ntable while the datasource stays in the same schema. Renaming the\ndatasource does not change this table's name. Get, create and update\nreport its catalog and schema under their current names, so they follow\nrenames of the datasource's catalog and schema; list reports the names\nstored when the table was assigned.",
+       "type": {
+        "kind": "ref",
+        "pkg": "lakewatch",
+        "name": "TableName"
+       },
+       "required": false,
+       "location": "body",
+       "json": "table"
+      }
+     ]
+    },
+    {
      "name": "Envelope",
      "doc": "Unwraps a transport envelope from the source data so that each contained\nevent becomes its own row. Applied when the source data is read, before\nparsing.",
      "kind": "struct",
@@ -145821,6 +147404,24 @@
        "required": false,
        "location": "body",
        "json": "json_array"
+      }
+     ]
+    },
+    {
+     "name": "EventRecoveryQueue",
+     "doc": "Settings for event recovery, which keeps the records a datasource reads but\ncannot parse or match in a recovery table, where they can be queried and\nrecovered. The other records continue to their usual tables. Event recovery\nretains records that no parser matched. On an Auto Loader datasource it also\nretains malformed records in the JSON, JSONL, CSV and XML formats, and source\nrecords that the configured `envelope` could not unwrap.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "enabled",
+       "go_name": "Enabled",
+       "doc": "Whether event recovery retains the records the datasource cannot parse or\nmatch. On create, an omitted value defaults to enabled for a datasource\nthat supports event recovery, and to disabled otherwise. On update,\nclearing this value leaves the saved setting unchanged. A change takes\neffect on the next ingestion run. Turning event recovery on for a\ndatasource that does not support it is rejected. With no parsers, only an\nAuto Loader datasource in the JSON, JSONL, CSV or XML format retains\nrecords: its malformed records and the records that could not be\nunwrapped. Any other datasource with no parsers retains nothing.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "enabled"
       }
      ]
     },
@@ -147248,7 +148849,7 @@
     },
     {
      "name": "ResourceStatus",
-     "doc": "Read-only runtime status of one job or pipeline backing a resource.\n\nShared across resources: a Rule's single job, a Datasource's main / health /\nhistorical-ingestion jobs, and a Datasource's ingestion pipeline (the\n`pipeline_id` field is set only for the pipeline). For a datasource's\nhistorical ingestion, the shard count is simply the number of\n`historical_job_statuses` entries — there is no separate count field.\n\nTwo orthogonal axes are modeled separately (v1 conflated them into a single\n`jobStatus` enum): `lifecycle` (is it configured / does it still exist) and\n`run_state` (what the most recent or in-flight run did).\n\nEvery field that holds a `ResourceStatus` is OUTPUT_ONLY at its use site\n(Datasource ingest/health/historical/pipeline statuses, Rule status), so the\ninner fields don't repeat the annotation.",
+     "doc": "Read-only runtime status of one job or pipeline backing a resource.\n\nShared across resources: a Rule's job or pipeline, a Datasource's ingestion\njob, health-check job or ingestion pipeline, and a data model's pipeline and\nthe job that runs it.\n\nTwo orthogonal axes are modeled separately: `lifecycle_state` (is it\nconfigured / does it still exist) and `run_state` (what the most recent or\nin-flight run did).\n\nEvery field that holds a `ResourceStatus` is OUTPUT_ONLY at its use site\n(Datasource, Rule and data model statuses), so the inner fields don't repeat\nthe annotation.",
      "kind": "struct",
      "fields": [
       {
@@ -147264,7 +148865,7 @@
       {
        "name": "job_id",
        "go_name": "JobId",
-       "doc": "Databricks Jobs API job ID. Unset for a pure ingestion pipeline.",
+       "doc": "ID of the Databricks Job behind this status. When `pipeline_id` is also\nset, this is the Job that starts the pipeline.",
        "type": {
         "kind": "string"
        },
@@ -147331,7 +148932,7 @@
       {
        "name": "pipeline_id",
        "go_name": "PipelineId",
-       "doc": "DLT ingestion-pipeline ID. Set only when this status represents the\ndatasource's ingestion pipeline (unset for job statuses).",
+       "doc": "ID of the pipeline behind this status. Unset when only a Job backs it.",
        "type": {
         "kind": "string"
        },
@@ -148448,7 +150049,7 @@
       {
        "name": "file_arrival",
        "go_name": "FileArrival",
-       "doc": "Run when new files arrive at the datasource's location. Only datasource\nschedules accept this timing.",
+       "doc": "Run when new files arrive at the datasource's location. Only Auto Loader\ndatasource schedules accept this timing. The source must be a Unity\nCatalog volume or external location. The request is rejected when\nLakewatch finds file events unavailable on that external location. A\nsuccessful request doesn't prove that file events are delivered. It\ncannot be combined with `autoloader.queue_url` or\n`autoloader.aws_secret_scope`. If file events stop working later, the\nJobs file arrival trigger lists the folder to decide when to start a run,\nand Lakewatch raises an alert on the datasource. Exceeding the folder's\nlisting limit fails the check, so no run starts until a check succeeds.\nAuto Loader keeps discovering files as it did when the datasource was\nsaved, so a run that reads file events can fail until they work again.",
        "type": {
         "kind": "ref",
         "pkg": "lakewatch",
@@ -149007,7 +150608,7 @@
       {
        "name": "url",
        "go_name": "Url",
-       "doc": "Webhook destination the server POSTs payloads to, in plaintext. Userinfo\n(`user:password@`) is sent as HTTP Basic auth.",
+       "doc": "Webhook destination the server POSTs payloads to, in plaintext. Userinfo\n(`user:password@`) is sent as HTTP Basic auth, but anyone who can read\nthis config sees it: prefer `basic_auth_uc_secret`. Userinfo is refused\nwhen `basic_auth_uc_secret` is set, and may be refused in a workspace\nthat no longer accepts it.",
        "type": {
         "kind": "string"
        },
@@ -154402,7 +156003,7 @@
       {
        "name": "phase",
        "go_name": "Phase",
-       "doc": "For PENDING and CANCELLED ranges, the earliest phase that still has\npending work; for FAILED, the phase it failed in. Unset for SUCCEEDED.",
+       "doc": "For PENDING, RUNNING and CANCELLED ranges, the earliest phase that still\nhas pending work; for FAILED, the phase it failed in. Unset for\nSUCCEEDED.",
        "type": {
         "kind": "ref",
         "pkg": "ml",
@@ -154415,7 +156016,7 @@
       {
        "name": "state",
        "go_name": "State",
-       "doc": "Backfill state of these dates: PENDING (not finished yet, including in\nprogress), SUCCEEDED, FAILED or CANCELLED. Ranges never use RUNNING.",
+       "doc": "Backfill state of these dates: PENDING (queued, not started yet), RUNNING\n(a chunk covering these dates has started, and their offline write isn't\ndone yet), SUCCEEDED, FAILED or CANCELLED.",
        "type": {
         "kind": "ref",
         "pkg": "ml",
@@ -158422,7 +160023,7 @@
       {
        "name": "date_statuses",
        "go_name": "DateStatuses",
-       "doc": "Status of each output date range, covering each requested range plus one\nwindow after its end; adjacent ranges with the same state and phase are\nmerged. Failed ranges appear while the backfill is still running and turn\nSUCCEEDED if a retry succeeds; empty for column-selection features.",
+       "doc": "Status of each output date range, covering each requested range plus one\nwindow after its end; adjacent ranges with the same state and phase are\nmerged. Failed ranges appear while the backfill is still running and turn\nSUCCEEDED if a retry succeeds; empty for column-selection features and\nfor a feature deleted after the backfill was submitted.",
        "type": {
         "kind": "list",
         "elem": {
@@ -169761,7 +171362,7 @@
       {
        "name": "update_mask",
        "go_name": "UpdateMask",
-       "doc": "The fields to update, relative to the materialization set. Supported\nvalues are `materialized_features`, `*`, and the pause-only paths\n`materialized_features.*.cron_schedule_trigger.paused` and\n`materialized_features.*.table_trigger.paused`.\n\nThe `materialized_features` mask updates retained members and deletes\nomitted materialized features. The `*` mask selects all fields of the set\nand follows the same membership rules. Adding members is not supported.\n\nBroad masks support changing pause and notifications together. Include\nevery member to preserve membership. An omitted `paused` is reset to\n`false`.\n\nPause-only paths may be combined with each other, but cannot be mixed\nwith `materialized_features` or `*`, whose omitted-member semantics\ndiffer. Each supplied member identifies an existing member by feature\nname, online store name (for online destinations), and streaming mode.\nSupply its matching cron or table trigger with `paused`; other settings\nneed not be supplied and are ignored. The wildcard addresses supplied\nmembers, not array positions. Omitted members are unchanged, never\ndeleted. Adding members or changing trigger types is not supported. A\nselected, omitted `paused` means `false`. Eligible automatic batch\nmembers must have a uniform pause value. Streaming and sawtooth members\nare unchanged by pause updates.\n\nFields outside the mask are unchanged. With broad masks, trigger types\nand settings other than `paused` must remain unchanged in the request.",
+       "doc": "The fields to update, relative to the materialization set. Supported\nvalues are `materialized_features`, `*`, the notifications-only path\n`materialized_features.*.notifications`, and the pause-only paths\n`materialized_features.*.cron_schedule_trigger.paused` and\n`materialized_features.*.table_trigger.paused`.\n\nThe `materialized_features` mask updates retained members and deletes\nomitted materialized features. The `*` mask selects all fields of the set\nand follows the same membership rules. Adding members is not supported.\n\nBroad masks support changing pause and notifications together. Include\nevery member to preserve membership. An omitted `paused` is reset to\n`false`.\n\nThe notifications-only path updates the batch jobs for the supplied\nmembers. Identify each member by feature name, online store name (for\nonline destinations), and streaming mode, as for pause-only paths.\nOmitted notifications clear them for the affected job. Omitted members\nstay in the set. Other fields are ignored. This path cannot be combined\nwith broad or pause-only paths.\n\nPause-only paths may be combined with each other, but cannot be mixed\nwith `materialized_features` or `*`, whose omitted-member semantics\ndiffer. Each supplied member identifies an existing member by feature\nname, online store name (for online destinations), and streaming mode.\nSupply its matching cron or table trigger with `paused`; other settings\nneed not be supplied and are ignored. The wildcard addresses supplied\nmembers, not array positions. Omitted members are unchanged, never\ndeleted. Adding members or changing trigger types is not supported. A\nselected, omitted `paused` means `false`. Eligible automatic batch\nmembers must have a uniform pause value. Streaming and sawtooth members\nare unchanged by pause updates.\n\nFields outside the mask are unchanged. With broad masks, trigger types\nand settings other than `paused` must remain unchanged in the request.",
        "type": {
         "kind": "field_mask"
        },
@@ -171336,7 +172937,7 @@
       {
        "name": "bandwidth_tier_gigabits_per_second",
        "go_name": "BandwidthTierGigabitsPerSecond",
-       "doc": "The provisioned bandwidth tier for an Azure gateway, in gigabits per\nsecond. Required when creating an Azure gateway.",
+       "doc": "Provisioned bandwidth tier in gigabits per second for AWS and Azure\ngateways. Required when creating an Azure gateway. Azure tiers are 10,\n30, 50, and 100, plus any additional tiers above 100 enabled for the\naccount (multiples of 10, up to 1800). On AWS, a tier can be set only\nwhen the account is enabled for tier selection, and must be one of the\ntiers enabled for it; an AWS gateway without a tier runs at the 30 Gbps\ndefault. To update the tier, include this field in the update mask.\nClearing it with the mask restores the 30 Gbps default.",
        "type": {
         "kind": "int"
        },
@@ -174546,6 +176147,7 @@
       {
        "name": "tiktok_ads_options",
        "go_name": "TiktokAdsOptions",
+       "doc": "TikTok Ads options for this object, such as the lookback window, sync\nstart date and custom report definition.",
        "type": {
         "kind": "ref",
         "pkg": "pipelines",
@@ -193603,7 +195205,7 @@
       {
        "name": "inactivity_timeout",
        "go_name": "InactivityTimeout",
-       "doc": "Idle time after which the sandbox is automatically stopped. Unset or 0\ndisables inactivity auto-stop. Negative values are rejected. Can be\nchanged on an existing sandbox with UpdateSandbox.",
+       "doc": "Idle time after which the sandbox is automatically stopped. Unset or 0\ndisables inactivity auto-stop. Otherwise the minimum is 30s; shorter and\nnegative values are rejected. Can be changed on an existing sandbox with\nUpdateSandbox.",
        "type": {
         "kind": "duration"
        },
@@ -194009,7 +195611,7 @@
       {
        "name": "execution_timeout",
        "go_name": "ExecutionTimeout",
-       "doc": "Maximum execution duration. If omitted, the service default applies. The\neffective limit is bounded by the service maximum and the remaining API\nrequest budget minus response-processing headroom. Expiration returns\nTIMED_OUT and terminates the command. The execution limit is separate\nfrom transport deadlines and cleanup. Zero, negative or invalid durations\nare rejected with INVALID_ARGUMENT.",
+       "doc": "Maximum execution duration. If omitted, the service default applies. The\nwhole request, including sandbox startup, is limited to 55 seconds.\nLarger values are not rejected. They are lowered automatically to fit the\ntime left in that limit. Expiration returns TIMED_OUT and terminates the\ncommand. The execution limit is separate from transport deadlines and\ncleanup. Zero, negative or invalid durations are rejected with\nINVALID_ARGUMENT.",
        "type": {
         "kind": "duration"
        },
@@ -202798,6 +204400,38 @@
      ]
     },
     {
+     "name": "CustomerFacingIngressNetworkPolicyManagedClientApplication",
+     "doc": "A Databricks-managed partner platform identified by name (e.g.,\n\"databricks-slack-app\", \"powerbi\"). Customers reference a partner by name;\nDatabricks keeps the underlying application identifiers or IP ranges current.",
+     "kind": "struct",
+     "fields": [
+      {
+       "name": "name",
+       "go_name": "Name",
+       "doc": "Name of the partner platform. Examples include \"databricks-slack-app\" and\n\"powerbi\".",
+       "type": {
+        "kind": "string"
+       },
+       "required": false,
+       "location": "body",
+       "json": "name"
+      },
+      {
+       "name": "regions",
+       "go_name": "Regions",
+       "doc": "Partner regions to allow, e.g., [\"EastUS\", \"WestEurope\"]. Only supported\nfor partners that connect from published IP ranges; must be empty for\npartners that connect through a Databricks-hosted integration, such as\nSlack and Microsoft Teams. Each region must belong to the partner named\nin `name`. Region casing matches the partner's source, so values are\nstored verbatim, not lowercased.",
+       "type": {
+        "kind": "list",
+        "elem": {
+         "kind": "string"
+        }
+       },
+       "required": false,
+       "location": "body",
+       "json": "regions"
+      }
+     ]
+    },
+    {
      "name": "CustomerFacingIngressNetworkPolicyPrivateAccess",
      "doc": "Configures how requests arriving over private connectivity, such as\nregistered endpoints, are allowed or denied access.",
      "kind": "struct",
@@ -203130,6 +204764,19 @@
        "required": false,
        "location": "body",
        "json": "included_ip_ranges"
+      },
+      {
+       "name": "managed_client_application",
+       "go_name": "ManagedClientApplication",
+       "doc": "A Databricks-managed partner platform (e.g., Slack, Power BI), identified\nby name. OAuth-based partners (e.g., Slack, Microsoft Teams) are matched\nby their OAuth application and are supported in workspace-attached\npolicies only. IP-based partners are matched by their published ranges\nand are supported in both workspace-attached policies and the\naccount-policy. Supported in allow rules only.",
+       "type": {
+        "kind": "ref",
+        "pkg": "settings",
+        "name": "CustomerFacingIngressNetworkPolicyManagedClientApplication"
+       },
+       "required": false,
+       "location": "body",
+       "json": "managed_client_application"
       }
      ]
     },
@@ -208129,6 +209776,17 @@
      "kind": "struct",
      "fields": [
       {
+       "name": "disable_domain_creation",
+       "go_name": "DisableDomainCreation",
+       "doc": "When true, workspace admins cannot create discovery domains. ALLOW_ALL\nstatus does not override this; they are independent.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "disable_domain_creation"
+      },
+      {
        "name": "disable_gov_tag_creation",
        "go_name": "DisableGovTagCreation",
        "doc": "When true, workspace admins cannot create governance tags. ALLOW_ALL\nstatus does not override this; they are independent.",
@@ -212190,6 +213848,17 @@
      "kind": "struct",
      "fields": [
       {
+       "name": "disable_domain_creation",
+       "go_name": "DisableDomainCreation",
+       "doc": "When true, workspace admins cannot create discovery domains. ALLOW_ALL\nstatus does not override this; they are independent.",
+       "type": {
+        "kind": "bool"
+       },
+       "required": false,
+       "location": "body",
+       "json": "disable_domain_creation"
+      },
+      {
        "name": "disable_gov_tag_creation",
        "go_name": "DisableGovTagCreation",
        "doc": "When true, workspace admins cannot create governance tags. ALLOW_ALL\nstatus does not override this; they are independent.",
@@ -212818,21 +214487,6 @@
    "name": "sharing",
    "types": [
     {
-     "name": "AssetGlobalDistributionState",
-     "doc": "Where a shared asset stands in Global Distribution for a region.",
-     "kind": "enum",
-     "values": [
-      {
-       "go_name": "AssetGlobalDistributionStateNothingToReplicate",
-       "value": "NOTHING_TO_REPLICATE"
-      },
-      {
-       "go_name": "AssetGlobalDistributionStateReplicated",
-       "value": "REPLICATED"
-      }
-     ]
-    },
-    {
      "name": "AssetGlobalDistributionStatus",
      "doc": "Global distribution freshness of one shared asset in one region.",
      "kind": "struct",
@@ -212890,11 +214544,30 @@
        "type": {
         "kind": "ref",
         "pkg": "sharing",
-        "name": "AssetGlobalDistributionState"
+        "name": "AssetGlobalDistributionStatusState"
        },
        "required": false,
        "location": "body",
        "json": "state"
+      }
+     ]
+    },
+    {
+     "name": "AssetGlobalDistributionStatusState",
+     "doc": "Where a shared asset stands in Global Distribution for a region.",
+     "kind": "enum",
+     "values": [
+      {
+       "go_name": "AssetGlobalDistributionStatusStateNothingToReplicate",
+       "value": "NOTHING_TO_REPLICATE"
+      },
+      {
+       "go_name": "AssetGlobalDistributionStatusStatePending",
+       "value": "PENDING"
+      },
+      {
+       "go_name": "AssetGlobalDistributionStatusStateReplicated",
+       "value": "REPLICATED"
       }
      ]
     },
@@ -214389,7 +216062,7 @@
       {
        "name": "asset_global_distribution_statuses",
        "go_name": "AssetGlobalDistributionStatuses",
-       "doc": "One status per table or view in the share that has been copied to the\ncaller's region or has nothing to copy, ordered by shared_as then\ndata_object_type. Assets not yet copied are omitted, so a page may be\nshort or empty even with a token. Empty when the share isn't globally\ndistributed to the region.",
+       "doc": "One status per table or view in the share that has been copied to the\ncaller's region, has nothing to copy, or is a table whose first copy is\npending, ordered by shared_as then data_object_type. Other assets are\nomitted, so a page may be short or empty even with a token. Empty when\nthe share isn't globally distributed to the region.",
        "type": {
         "kind": "list",
         "elem": {
@@ -215661,7 +217334,7 @@
        "type": {
         "kind": "ref",
         "pkg": "sharing",
-        "name": "AssetGlobalDistributionState"
+        "name": "AssetGlobalDistributionStatusState"
        },
        "required": false,
        "location": "body",
@@ -239440,7 +241113,7 @@
       {
        "name": "zero_ops_agent_id",
        "go_name": "ZeroOpsAgentId",
-       "doc": "Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or\nhyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If\nomitted, the server generates an ID. An ID that would produce an existing\nresource name returns `ALREADY_EXISTS`.",
+       "doc": "Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or\nhyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If\nyou omit the ID, the server generates one. If the ID is already in use,\nthe API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`.",
        "type": {
         "kind": "string"
        },
@@ -239457,7 +241130,7 @@
       {
        "name": "name",
        "go_name": "Name",
-       "doc": "The agent to delete, identified by its resource name:\n`agents/{zero_ops_agent_id}`.",
+       "doc": "The agent to remove, identified by its resource name:\n`agents/{zero_ops_agent_id}`.",
        "type": {
         "kind": "string"
        },
@@ -239680,7 +241353,7 @@
       {
        "name": "run_as",
        "go_name": "RunAs",
-       "doc": "Selects assets running as this identity. Supports up to 3 run-as\nselectors per scope list.",
+       "doc": "Selects assets running as this identity. Supports up to 10 run-as\nselectors per scope list.",
        "type": {
         "kind": "ref",
         "pkg": "zeroops",
@@ -239693,7 +241366,7 @@
       {
        "name": "schema",
        "go_name": "Schema",
-       "doc": "Fully qualified name of a Unity Catalog schema whose tables the agent\nmonitors, in the format `catalog.schema`. Supports up to 500 schema\nselectors per scope list.",
+       "doc": "Fully qualified name of a Unity Catalog schema whose tables the agent\nmonitors, in the format `catalog.schema`. Supports up to 500 schema\nselectors per scope list.\n\nNewly added schemas must be accessible to the caller and have Data\nQuality Monitoring (DQM) enabled. This API does not enable DQM. Without\nDQM, ZeroOps cannot detect data quality issues in the schema.",
        "type": {
         "kind": "string"
        },
@@ -240063,7 +241736,7 @@
       {
        "name": "automatic_maintenance",
        "go_name": "AutomaticMaintenance",
-       "doc": "Configures automatic maintenance. This field must be explicitly set.",
+       "doc": "Configures automatic maintenance. This field must be explicitly set.\n\nAutomatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger\nretries yet.",
        "type": {
         "kind": "ref",
         "pkg": "zeroops",
@@ -240150,7 +241823,7 @@
         "pkg": "zeroops",
         "name": "ExecutionIdentity"
        },
-       "required": true,
+       "required": false,
        "location": "body",
        "json": "run_as"
       },
@@ -240305,7 +241978,7 @@
       {
        "name": "mode",
        "go_name": "Mode",
-       "doc": "Controls which maintenance actions the agent may take automatically. This\nfield must be explicitly set.",
+       "doc": "Controls which maintenance actions the agent may take automatically. This\nfield must be explicitly set.\n\nAutomatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger\nretries yet.",
        "type": {
         "kind": "ref",
         "pkg": "zeroops",
